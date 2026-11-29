@@ -10,8 +10,11 @@ import { modules, tracks, levels, rolePaths, lessonPractice, examItems, answerKe
 import { projects } from './dist/projects.js';
 import { auditRows } from './dist/coverage-audit.js';
 import { cases, interviewStatus, knowledgeItems, knowledgeGrade, parseInterviewCsv,
-  outputTemplate, workGrade, recordRecall, seedRecall, recallItem } from './dist/interviews.js';
+  outputTemplate, workGrade, knowledgeChoiceOrder, recordRecall, seedRecall, recallItem } from './dist/interviews.js';
 import { sqlTransfer } from './dist/sql-transfer.js';
+import { pythonPracticeCheck } from './dist/python-transfer.js';
+import { rTransfer } from './dist/r-transfer.js';
+import { practiceActivities, matchingActivities } from './dist/practice.js';
 import {
   VERSION, emptyState, isPassed, unlocked, readyForExam,
   gradeExam, makeSequence, validateImport, ASSESSMENT_REVISION, archiveOlderExamDrafts
@@ -61,8 +64,8 @@ allChapters.forEach(chapter => {
     text(lesson.body, chapter.id + '.lesson' + i + '.body');
     assert.ok(lesson.body.replace(/<[^>]*>/g, '').length >= 200, chapter.id + ': lesson must contain teaching material');
   });
-  assert.equal(chapter.labs.length, 3, chapter.id + ': three graded labs required');
-  assert.deepEqual(chapter.labs.map(lab => lab.difficulty), ['Dasar', 'Menengah', 'Tantangan'], chapter.id + ': labs must increase in difficulty');
+  const stages=['Dasar','Menengah','Tantangan',...(chapter.id==='c10'?['Tantangan']:[])];
+  assert.deepEqual(chapter.labs.map(lab => lab.difficulty),stages,chapter.id + ': labs must increase in difficulty');
   chapter.labs.forEach((lab, i) => assert.equal(lab.id, chapter.id + '-l' + (i + 1)));
   assert.equal(chapter.exam.challenge.id, chapter.id + '-exam');
   for (const exercise of [...chapter.labs, chapter.exam.challenge]) {
@@ -106,7 +109,7 @@ allChapters.forEach(chapter => {
     assert.ok(!url.username && !url.password, chapter.id + ': reference URL must not contain credentials');
   });
 });
-assert.equal(exercises.length, 116, '87 practice labs and 29 coding assessments required');
+assert.equal(exercises.length,117,'88 practice labs and 29 coding assessments required');
 assert.equal(allChapters.reduce((n, c) => n + c.exam.questions.length, 0), 145);
 assert.equal(allChapters.reduce((n, c) => n + c.lessons.length, 0), 87);
 
@@ -224,12 +227,53 @@ assert.ok(auditRows.every(row=>topics.some(topic=>topic.id===row.id)));
 assert.equal(Object.keys(cases).length,modules.length);
 assert.ok(modules.every(unit=>audited.has(unit.id)));
 assert.ok(exercises.filter(exercise=>exercise.language==='sql').every(exercise=>sqlTransfer(exercise.id)));
+assert.equal(exercises.filter(exercise=>pythonPracticeCheck(exercise.id).variants.length>0).length,15);
+assert.equal(pythonPracticeCheck('b01-l1').stdout,'Orders loaded');
+assert.equal(exercises.filter(exercise=>rTransfer(exercise.id)).length,7);
+const library=practiceActivities(allChapters,modules,{chapterLabel:c=>c.id,displayLabel:t=>t,difficultyLabel:t=>t});
+assert.equal(library.length,204);
+assert.equal(new Set(library.map(item=>item.href)).size,library.length);
+assert.equal(matchingActivities(library,{q:'dax',type:'drill',level:''}).length>=3,true);
+assert.equal(matchingActivities(library,{q:'',type:'workbench',level:''}).length,29);
+
+// Verify the capstone control tables from independent item and shipment inputs.
+function rowsIn(csv){
+  const [header,...rows]=csv.trim().split('\n').map(line=>line.split(','));
+  return rows.map(row=>Object.fromEntries(header.map((name,i)=>[name,row[i]])));
+}
+const capstone=modules.find(unit=>unit.id==='freight-capstone');
+for(const files of [capstone.lab[4],cases[capstone.id].files]){
+  const items=rowsIn(files['items.csv']);
+  const shipments=rowsIn(files['shipments.csv']);
+  const history=rowsIn(files['historical-freight.csv']);
+  for(const control of rowsIn(files['group-controls.csv'])){
+    const current=shipments.filter(row=>row.group_id===control.group_id);
+    let covered=0,excess=0;
+    for(const shipment of current){
+      const matched=history.filter(row=>row.seller===shipment.seller&&row.lane===shipment.lane).map(row=>Number(row.freight)).sort((a,b)=>a-b);
+      if(!matched.length)continue;
+      const middle=Math.floor(matched.length/2);
+      const median=(matched[middle]+matched[Math.floor((matched.length-1)/2)])/2;
+      covered+=Number(shipment.freight);
+      excess+=Math.max(0,Number(shipment.freight)-median);
+    }
+    assert.equal(items.filter(row=>row.group_id===control.group_id).reduce((n,row)=>n+Number(row.gmv),0),Number(control.gmv));
+    assert.equal(current.reduce((n,row)=>n+Number(row.freight),0),Number(control.freight));
+    assert.equal(covered,Number(control.covered??control.benchmarked_spend));
+    assert.equal(excess,Number(control.above_benchmark??control.above_bench));
+  }
+}
 const current = emptyState(), now=86400000;
 for(const topic of topics){
   const items=knowledgeItems(topic);
   assert.equal(items.length,6,topic.id);
   assert.ok(items.every(({lesson,item})=>topic.lessons[lesson]&&item[0]&&rationale(item)));
   const key=items.map(({item})=>String(answerKey(item)));
+  for(const [i,order] of knowledgeChoiceOrder(items).entries()){
+    if(!order)continue;
+    assert.deepEqual([...order].sort(),items[i].item[1].map((_,j)=>j));
+    assert.notDeepEqual(knowledgeChoiceOrder(items,1)[i],order);
+  }
   assert.equal(knowledgeGrade(topic,key).score,100);
   assert.equal(knowledgeGrade(topic,key.with(0,'wrong')).score,83);
   assert.equal(knowledgeGrade(topic,key.with(0,'wrong').with(1,'bad')).score,67);
@@ -251,8 +295,17 @@ for(const topic of topics){
     assert.deepEqual(answers,spec.checks.map(([, ,answer])=>String(answer)));
     assert.throws(()=>parseInterviewCsv(outputTemplate(spec),spec));
     assert.throws(()=>parseInterviewCsv(csv+'\n'+rows[0],spec));
-    const attempt={answers,artifact:{name:'synthetic-work.zip',size:200},reviewer:'self',proofs:spec.evidence,at:now};
+    const [replayLesson,scenario,question,expected,reason]=spec.transfer;
+    assert.ok(topic.lessons[replayLesson],topic.id+' replay must link to a lesson');
+    [scenario,question,reason].forEach(value=>text(value,topic.id+' transfer scenario'));
+    const baseline={answers,artifact:{name:'synthetic-work.zip',size:200},reviewer:'self',proofs:spec.evidence,at:now};
+    assert.equal(workGrade(spec,baseline).passed,false,'New submissions require changed-scenario evidence');
+    assert.equal(workGrade(spec,baseline,true).earlier,true,'Earlier passes remain in history');
+    const attempt={...baseline,transfer:{answer:String(expected),proof:'Rerun completed with a changed input.'}};
     assert.equal(workGrade(spec,attempt).score,100);
+    assert.equal(workGrade(spec,attempt).passed,true);
+    assert.equal(workGrade(spec,{...attempt,transfer:{...attempt.transfer,answer:'wrong'}}).passed,false);
+    assert.equal(workGrade(spec,{...attempt,transfer:{...attempt.transfer,proof:'   '}}).passed,false);
     assert.equal(workGrade(spec,{...attempt,answers:answers.with(0,'Wrong value')}).passed,true);
     assert.equal(workGrade(spec,{...attempt,answers:answers.with(4,'Wrong value')}).passed,false,'The critical check is mandatory');
     assert.equal(workGrade(spec,{...attempt,proofs:[]}).passed,false);
@@ -274,6 +327,9 @@ assert.deepEqual(validateImport(JSON.parse(JSON.stringify(current))).interviews,
 const badInterview=structuredClone(current);
 badInterview.interviews.c01.knowledgeBest=['0'];
 assert.throws(()=>validateImport(badInterview), /Invalid backup/);
+const badReplay=structuredClone(current);
+badReplay.interviews['power-bi'].workBest.transfer.answer='';
+assert.throws(()=>validateImport(badReplay),/Invalid backup/);
 
 // Export/import must preserve actual work while rejecting malformed containers.
 const progress = emptyState();
@@ -366,7 +422,7 @@ console.log(JSON.stringify({
   coreChapters: chapters.length,
   starterChapters: starterChapters.length,
   lessons: 87,
-  practiceLabs: 87,
+  practiceLabs: exercises.length-allChapters.length,
   examChallenges: 29,
   conceptQuestions: 145,
   projects: projects.length,
@@ -374,6 +430,8 @@ console.log(JSON.stringify({
   technicalLessons: modules.length * 3,
   technicalDrills: modules.length * 3,
   technicalExamCases: modules.length * 5,
+  changedScenarioChecks: modules.length,
+  practiceActivities: library.length,
   workbenches: modules.length,
   auditedCompetencyGroups: auditRows.length,
   separateKnowledgeExams: topics.length,

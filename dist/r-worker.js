@@ -1,3 +1,5 @@
+import {rTransfer} from './r-transfer.js';
+
 let webR, queue=Promise.resolve();
 async function execute(m){
  try{
@@ -7,6 +9,13 @@ async function execute(m){
    webR=new WebR({baseUrl:'https://webr.r-wasm.org/v0.6.0/',channelType:ChannelType.PostMessage,interactive:false});await webR.init();
   }
   const rString=s=>JSON.stringify(s||'');
+  const variant=m.grade?rTransfer(m.exerciseId):null;
+  const replay=variant?`tryCatch({
+    .replay <- new.env(parent=globalenv())
+    eval(parse(text=${rString(variant[0])}), envir=.replay)
+    invisible(capture.output(eval(parse(text=${rString(m.code)}), envir=.replay)))
+    eval(parse(text=${rString(variant[1])}), envir=.replay)
+  }, error=function(e) stop(paste("The supplied inputs changed:", conditionMessage(e)), call.=FALSE))`:'';
   const program=`local({
     .env <- new.env(parent=globalenv())
     .text <- capture.output({
@@ -15,6 +24,7 @@ async function execute(m){
       if (.val$visible) print(.val$value)
       ${m.grade?'eval(parse(text='+rString(m.tests)+'),envir=.env)':''}
     })
+    ${replay}
     paste(.text,collapse="\\n")
   })`;
   const output=await webR.evalRString(program);

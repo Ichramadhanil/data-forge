@@ -32,7 +32,7 @@ export const beginnerA = [
         "title": "Display a status message",
         "difficulty": "Dasar",
         "language": "python",
-        "prompt": "<p>Store the exact text <code>Orders loaded</code> in a variable named <code>message</code>. Then use <code>print(message)</code> and check that the output shows the two words without quotes. The grader checks the stored value.</p>",
+        "prompt": "<p>Store the exact text <code>Orders loaded</code> in a variable named <code>message</code>. Use <code>print(message)</code> to display it without quotes. The grader checks the stored value and the printed line.</p>",
         "starter": "# Store the text in message, then print it.\n",
         "solution": "message = \"Orders loaded\"\nprint(message)",
         "tests": "assert \"message\" in globals(), \"Create a variable named message.\"\nassert message == \"Orders loaded\", \"Use the exact text Orders loaded.\"",

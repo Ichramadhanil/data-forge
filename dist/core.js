@@ -81,6 +81,7 @@ export function validateImport(v){
   const result={answers:answers(value.answers,label+'.answers'),code:string(value.code,label+'.code'),codePassed:boolean(value.codePassed,label+'.codePassed'),started:timestamp(value.started,label+'.started')};
   optional(value,result,'deadline',timestamp,label);
   optional(value,result,'verifiedCode',string,label);
+  optional(value,result,'verifiedReplay',boolean,label);
   optional(value,result,'revision',(v,name)=>number(v,name,1,ASSESSMENT_REVISION,true),label);
   if(result.deadline<result.started||(result.codePassed&&result.verifiedCode!==result.code))fail(label+' (inconsistent active exam)');
   return result;
@@ -147,6 +148,13 @@ export function validateImport(v){
   optional(value,result,'proofs',(list,name)=>fixedStrings(list,name,4,2400),label);
   optional(value,result,'artifact',artifact,label);
   optional(value,result,'reviewer',reviewer,label);
+  optional(value,result,'transfer',(item,name)=>{
+   required(item,['answer','proof'],name);
+   const answer=string(item.answer,name+'.answer');
+   const proof=string(item.proof,name+'.proof');
+   if(answer.length>80||proof.length>2400||(!draft&&(!answer.trim()||!proof.trim())))fail(name);
+   return {answer,proof};
+  },label);
   optional(value,result,'at',timestamp,label);
   if(!draft&&(!result.reviewer || result.answers.some(item=>!item.trim()) || result.proofs.some(item=>!item.trim())))fail(label);
   return result;
@@ -158,6 +166,7 @@ export function validateImport(v){
    optional(entry,result,field,(list,path)=>fixedStrings(list,path,6,80),name);
   for(const field of ['knowledgeAt','codingPassedAt'])optional(entry,result,field,timestamp,name);
   optional(entry,result,'knowledgeBestScore',(score,path)=>number(score,path,0,100,true),name);
+  optional(entry,result,'knowledgeRound',(round,path)=>number(round,path,0,1000000,true),name);
   optional(entry,result,'workDraft',(item,path)=>work(item,path,true),name);
   optional(entry,result,'workLatest',work,name);
   optional(entry,result,'workBest',work,name);

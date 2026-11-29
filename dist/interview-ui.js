@@ -1,4 +1,4 @@
-import {cases,knowledgeItems,knowledgeGrade,passMark,getInterview,newInterview,workGrade,interviewStatus,parseInterviewCsv,outputTemplate,recordRecall,seedRecall,recallItem} from './interviews.js';
+import {cases,knowledgeItems,knowledgeGrade,knowledgeChoiceOrder,passMark,getInterview,newInterview,workGrade,interviewStatus,parseInterviewCsv,outputTemplate,recordRecall,seedRecall,recallItem} from './interviews.js';
 import {answerKey,rationale,correctAnswer} from './forge-library.js';
 
 export function createInterviewUI({esc,badge,icon,save,render,toast,download,topics}){
@@ -10,8 +10,8 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
  const $=s=>document.querySelector(s);
  const txt=(item,value)=>Array.isArray(item[1]) ? item[1][value]??'…' : value;
  const label=topic=>topic.exam?'Coding chapter':topic.level;
- function forms(item,response=''){
-  if(Array.isArray(item[1]))return `<fieldset class="answer-list"><legend class="sr-only">Choose one response</legend>${item[1].map((choice,i)=>`<label class="answer-option"><input type="radio" name="answer" value="${i}" ${response===String(i)?'checked':''} required><span class="option-letter" aria-hidden="true">${'ABCD'[i]}</span><span>${esc(choice)}</span></label>`).join('')}</fieldset>`;
+ function forms(item,response='',order){
+  if(Array.isArray(item[1]))return `<fieldset class="answer-list"><legend class="sr-only">Choose one response</legend>${(order??item[1].map((_,i)=>i)).map((index,position)=>`<label class="answer-option"><input type="radio" name="answer" value="${index}" ${response===String(index)?'checked':''} required><span class="option-letter" aria-hidden="true">${'ABCD'[position]}</span><span>${esc(item[1][index])}</span></label>`).join('')}</fieldset>`;
   return `<label class="forge-number">Your answer<input type="text" name="answer" value="${esc(response)}" inputmode="decimal" autocomplete="off" maxlength="80" required></label>`;
  }
  function prompt(item){
@@ -21,13 +21,13 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
  function overview(topic,state){
   const result=interviewStatus(state,topic);
   const entry=getInterview(state,topic.id);
-  const workLabel=result.work.passed?'Passed':result.work.score!==null?'Review required':'Ready to start';
+  const workLabel=result.work.earlier?'Earlier pass · replay available':result.work.passed?'Passed':result.work.score!==null?'Review required':'Ready to start';
   return `<section class="panel interview-overview"><h2>Two independent assessments</h2><p>Pass knowledge and technical skills separately to pass this topic. Study the aligned lessons first, then work through an original interview case.</p>
    ${result.passed?`<p class="notice success">Topic passed · knowledge ${result.knowledge}% · skills ${result.work.score}%.</p>`:''}
    ${result.legacy||(!topic.exam&&state.forge[topic.id]?.attempts?.length)?'<p class="notice">Earlier attempts remain in your course history. The current assessment records the two results separately.</p>':''}
    <div class="interview-cards"><article><span class="eyebrow">KNOWLEDGE EXAM</span><h3>Explain and diagnose</h3><p>Six case questions about expected outputs, failure modes and decisions. Pass at 80% or above.</p><p class="interview-status">${result.knowledge===null?'Ready to start':'Best score '+result.knowledge+'%'}</p>
    <a class="btn primary" href="${link(topic,'knowledge')}">${entry.knowledgeDraft?'Resume exam':'Open knowledge exam'} ${icon('arrow',16)}</a></article>
-   <article><span class="eyebrow">TECHNICAL SKILLS EXAM</span><h3>Build and verify</h3><p>${topic.exam?'Implement a runnable solution. Every automated correctness and boundary check must pass.':'Build a deliverable in the specified tool. Pass at least four output checks, including the critical check, and record evidence against the rubric.'}</p><p class="interview-status">${workLabel}</p>
+   <article><span class="eyebrow">TECHNICAL SKILLS EXAM</span><h3>Build and verify</h3><p>${topic.exam?'Implement a runnable solution. Every automated correctness and boundary check must pass.':'Build a deliverable, pass at least four of five outputs including the critical check, and verify the result on a changed scenario.'}</p><p class="interview-status">${workLabel}</p>
    <a class="btn primary" href="${topic.exam?hub(topic)+'/technical':link(topic,'technical')}">Open skills exam ${icon('arrow',16)}</a></article></div></section>`;
  }
  function knowledge(topic,entry,route){
@@ -48,24 +48,29 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
     <ul class="submit-checklist">${items.map(({item},i)=>`<li><a href="${link(topic,'knowledge',i+1)}">Case ${i+1}</a><span>${active[i]?esc(txt(item,active[i])):'Unanswered'}</span></li>`).join('')}</ul>
     <button class="btn primary interview-fit" id="interview-submit" ${answered!==6?'disabled':''}>Submit knowledge exam</button>`:
     `<div class="eyebrow">CASE ${step} OF 6</div>${prompt(items[step-1].item)}
-    <form id="interview-answer">${forms(items[step-1].item,active[step-1])}<button type="submit" class="btn primary">${step===6?'Review responses':'Next case'} ${icon('arrow',16)}</button></form>`}</section></div>`;
+    <form id="interview-answer">${forms(items[step-1].item,active[step-1],knowledgeChoiceOrder(items,entry.knowledgeRound)[step-1])}<button type="submit" class="btn primary">${step===6?'Review responses':'Next case'} ${icon('arrow',16)}</button></form>`}</section></div>`;
  }
  function technical(topic,entry){
   const spec=cases[topic.id], draft=entry.workDraft??{};
-  const result=workGrade(spec,entry.workLatest);
+  const result=workGrade(spec,entry.workLatest,true);
+  const [transferLesson,scenario,question,expectedTransfer,transferReason]=spec.transfer;
   return `<div class="forge-lab-grid"><article class="panel forge-lesson"><h2>Technical skills exam</h2><p>${esc(spec.brief)}</p>
    <h3>Work in ${esc(topic.lab[0])}</h3><p>Download the new fixture, build your deliverable and populate the template from its results. Save it as a comma-delimited CSV with five check rows.</p>
    <div class="actions"><button class="btn secondary" type="button" id="interview-template">${icon('download',16)} Answer template</button>${Object.keys(spec.files).map(name=>`<button class="btn secondary" type="button" data-case-file="${esc(name)}">${icon('download',16)} ${esc(name)}</button>`).join('')}</div>
    <h3>Acceptance checks</h3><ol>${spec.checks.map(([,caption],i)=>`<li>${esc(caption)}${i===4?' · critical':''}</li>`).join('')}</ol>
-   <p>Pass four of five checks, including the critical check. Complete the artifact review with concrete evidence for all four criteria.</p>
+   <p>Pass four of five checks, including the critical check. Record evidence for the four artifact criteria and pass the changed-scenario check.</p>
+   <div class="forge-example transfer-brief"><h3>Changed scenario</h3><p>${esc(scenario)}</p><p><strong>${esc(question)}</strong></p><a href="${lesson(topic,transferLesson)}">Review the method ${icon('arrow',14)}</a></div>
    <div class="lesson-links"><strong>Review the methods</strong>${topic.lessons.map(([title],i)=>`<a href="${lesson(topic,i)}">${esc(title)}</a>`).join('')}</div>
-   ${entry.workLatest?`<section class="interview-result" aria-label="Latest technical result"><p class="notice ${result.passed?'success':'danger'}" role="status">Latest output score ${result.score}%. ${result.passed?'Technical skills passed.':'Review the checks and submit a corrected artifact.'}</p>
+   ${entry.workLatest?`<section class="interview-result" aria-label="Latest technical result"><p class="notice ${result.passed?'success':'danger'}" role="status">Latest output score ${result.score}%. ${result.earlier?'Earlier technical pass recorded. A retake includes the changed scenario.':result.passed?'Technical skills passed.':'Review the checks and rerun the artifact.'}</p>
+   ${result.transferCorrect===null?'':`<details class="transfer-feedback"><summary>${result.transferCorrect?'Correct':'Review'} · Changed scenario</summary><p>Your result · ${esc(entry.workLatest.transfer.answer)}</p><p>Expected · ${esc(expectedTransfer)}. ${esc(transferReason)}</p><a href="${lesson(topic,transferLesson)}">Review the underlying lesson</a></details>`}
    <div class="forge-review">${spec.checks.map(([,caption,expected,reason],i)=>`<details><summary>${result.correct[i]?'Correct':'Review'} · ${esc(caption)}</summary><p>Your output · ${esc(entry.workLatest.answers[i])}</p><p>Expected · ${esc(expected)}. ${esc(reason)}</p></details>`).join('')}</div></section>`:''}</article>
    <aside class="panel forge-lesson"><h2>Submit evidence</h2><p>The browser checks your output CSV. Review the native artifact with the criteria below yourself or with a reviewer. The artifact stays on your device, and this page records its file name and size with your notes.</p>
     <form id="technical-submit-form" class="interview-form"><label>Completed output CSV<input type="file" id="interview-csv" accept=".csv,text/csv"></label><span id="interview-csv-status" role="status">${draft.answers?'Five output rows ready.':'Select the filled output template.'}</span>
     <label>Native artifact or ZIP of source and run evidence<input type="file" id="interview-artifact"></label><span id="interview-artifact-status" role="status">${draft.artifact?esc(draft.artifact.name)+' · '+draft.artifact.size+' bytes':'Select your built artifact.'}</span>
     <label>Artifact review<select id="interview-reviewer"><option value="">Choose reviewer</option><option value="self" ${draft.reviewer==='self'?'selected':''}>Self-review</option><option value="peer" ${draft.reviewer==='peer'?'selected':''}>Peer review</option></select></label>
     ${spec.evidence.map((criterion,i)=>`<label for="interview-proof-${i}">${i+1}. ${esc(criterion)}<textarea id="interview-proof-${i}" data-proof="${i}" rows="2" maxlength="2400" placeholder="File location, observed result and how to reproduce it" required>${esc(draft.proofs?.[i]??'')}</textarea></label>`).join('')}
+    <fieldset class="transfer-fields"><legend>Changed-scenario result</legend><label for="interview-transfer-answer">${esc(question)}<input id="interview-transfer-answer" type="text" inputmode="${typeof expectedTransfer==='number'?'decimal':'text'}" maxlength="80" required value="${esc(draft.transfer?.answer??'')}"></label>
+    <label for="interview-transfer-proof">What changed, and how did you check it?<textarea id="interview-transfer-proof" rows="3" maxlength="2400" required placeholder="Name the input you changed, the command or steps you reran, and the output you inspected.">${esc(draft.transfer?.proof??'')}</textarea></label></fieldset>
     <button class="btn primary" type="submit" id="interview-grade">Grade technical submission</button><p id="interview-technical-error" role="status"></p></form></aside></div>`;
  }
  function recallQueue(state){
@@ -100,6 +105,7 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
   if(route[0]!=='interview'||!topic)return;
   const entry=newInterview(state,topic.id);
   $('#interview-start')?.addEventListener('click',()=>{
+   entry.knowledgeRound=((entry.knowledgeRound??-1)+1)%1000000;
    entry.knowledgeDraft=Array(6).fill('');save();
    const url=link(topic,'knowledge',1);if(location.hash===url)render();else location.hash=url;
   });
@@ -150,7 +156,7 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
    try{
     if(file.size>32768)throw Error('Use the five-row CSV template.');
     const answers=parseInterviewCsv(await file.text(),spec);
-    if(request!==csvChoice)return;
+    if(request!==csvChoice||!event.target.isConnected)return;
     draft.answers=answers;save();if(event.target.isConnected)$('#interview-csv-status').textContent='Five output rows ready.';
    }catch(error){if(request===csvChoice&&event.target.isConnected)$('#interview-csv-status').textContent=error.message;}
   };
@@ -162,17 +168,24 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
   };
   $('#interview-reviewer').onchange=event=>{draft.reviewer=event.target.value;save();};
   for(const input of document.querySelectorAll('[data-proof]'))input.oninput=event=>{draft.proofs[Number(input.dataset.proof)]=event.target.value;save();};
+  const transferAnswer=$('#interview-transfer-answer'),transferProof=$('#interview-transfer-proof');
+  transferAnswer.oninput=transferProof.oninput=()=>{
+   draft.transfer={answer:transferAnswer.value,proof:transferProof.value};save();
+  };
   technicalForm.onsubmit=event=>{
    event.preventDefault();
-   if(!draft.answers||!draft.artifact||!draft.reviewer||draft.proofs.some(proof=>!proof.trim())){
-    status().textContent='Add the completed output CSV, artifact, reviewer and evidence notes.';return;
+   const transfer={answer:transferAnswer.value.trim(),proof:transferProof.value.trim()};
+   if(!draft.answers||!draft.artifact||!draft.reviewer||draft.proofs.some(proof=>!proof.trim())||!transfer.answer||!transfer.proof){
+    status().textContent='Add the output CSV, artifact, reviewer, evidence notes, and changed-scenario result.';return;
    }
-   const attempt={answers:draft.answers.slice(),artifact:{...draft.artifact},proofs:draft.proofs.slice(),reviewer:draft.reviewer,at:Date.now()};
+   const attempt={answers:draft.answers.slice(),artifact:{...draft.artifact},proofs:draft.proofs.slice(),reviewer:draft.reviewer,transfer,at:Date.now()};
    const result=workGrade(spec,attempt);
    entry.workLatest=attempt;
-   if(result.passed&&result.score>=workGrade(spec,entry.workBest).score)entry.workBest=attempt;
+   const best=workGrade(spec,entry.workBest);
+   if(result.passed&&(!best.passed||result.score>=best.score))entry.workBest=attempt;
    delete entry.workDraft;
-   save();render();toast(result.passed?'Technical skills exam passed.':'Technical submission graded.');
+   save();render();const feedback=$('.interview-result');feedback?.setAttribute('tabindex','-1');feedback?.focus();
+   toast(result.passed?'Technical skills exam passed.':'Technical submission graded.');
   };
  }
  return {overview,view,bind,status:interviewStatus};

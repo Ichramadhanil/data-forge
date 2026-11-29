@@ -16,7 +16,7 @@ export const beginnerB = [
     ],
     lessons: [
       {
-        title: '1. Read one list item at a time',
+        title: 'Read one list item at a time',
         body: `<p>Suppose a warehouse gives you a list of aisle names. In <code>for aisle in aisles:</code>, Python takes the first item from <code>aisles</code> and temporarily calls it <code>aisle</code>. It runs the indented lines, then repeats with the next item. Use four spaces before each line that should repeat.</p>
 <pre><code>aisles = ["A", "B", "C"]
 labels = []
@@ -31,7 +31,7 @@ print(labels)
 <p>Predict what happens if <code>aisles = []</code>. There are zero passes, so the final print shows <code>[]</code>. Moving the print inside the loop would instead print the growing list once per pass.</p>`,
       },
       {
-        title: '2. Keep a running total',
+        title: 'Keep a running total',
         body: `<p>A running total remembers what you have counted so far. Set it to zero before the loop. Add each current value inside the loop. Read the finished total after the loop.</p>
 <pre><code>boxes_per_cart = [4, 2, 7]
 total_boxes = 0
@@ -44,7 +44,7 @@ print(total_boxes)
 <p>Trace the changes: start at 0, add 4 to get 4, add 2 to get 6, then add 7 to get 13. The right-hand side uses the previous total. <code>total_boxes += boxes</code> means the same thing here. If you set the total to zero inside the loop, each pass would discard the earlier values. If the source list is empty, the total stays zero.</p>`,
       },
       {
-        title: '3. Use if to keep only matching values',
+        title: 'Use if to keep only matching values',
         body: `<p>Put an <code>if</code> inside the loop when only some items should count. A loop line has no indentation here, its <code>if</code> has four spaces, and the lines inside the <code>if</code> have eight spaces. Use <code>&gt;=</code> for “at least” and <code>&gt;</code> for “more than.”</p>
 <pre><code>waits = [4, 10, 15, 2]
 long_waits = []
@@ -152,7 +152,7 @@ print(total_long_wait)  # 25</code></pre>
     ],
     lessons: [
       {
-        title: '1. A dictionary gives names to the fields of one record',
+        title: 'A dictionary gives names to the fields of one record',
         body: `<p>A single parcel has an ID, a state, and a weight. A dictionary stores those values under named <strong>keys</strong>. Curly braces enclose the record, and a colon separates each key from its value. Read a field with square brackets around the quoted key.</p>
 <pre><code>parcel = {"parcel_id": "P17", "state": "ready", "weight": 3}
 
@@ -163,7 +163,7 @@ print(state)      # ready</code></pre>
 <p>In <code>parcel["state"]</code>, the text <code>"state"</code> is the key and <code>"ready"</code> is the value. Use the exact key. For example, <code>parcel["status"]</code> would raise a <code>KeyError</code> because this record has a key called <code>"state"</code>. The examples in this chapter supply all the named fields.</p>`,
       },
       {
-        title: '2. A list of dictionaries is a collection of records',
+        title: 'A list of dictionaries is a collection of records',
         body: `<p>Each item in the list below is one parcel record. The outside square brackets make a list. The braces inside make separate dictionaries. In the loop, <code>parcel</code> is one dictionary at a time, so you can read that dictionary's fields using the key names.</p>
 <pre><code>parcels = [
     {"parcel_id": "P1", "state": "ready"},
@@ -181,7 +181,7 @@ print(ready_ids)
 <p>The first record adds P1. The second fails the condition. The third adds P1 again, because a list keeps every appended value. Use <code>==</code> to test equality. A single <code>=</code> assigns a value. When an ID should count only once, keep it in a set instead of appending to a list.</p>`,
       },
       {
-        title: '3. Add qualifying IDs to a set and count them',
+        title: 'Add qualifying IDs to a set and count them',
         body: `<p>A set stores each distinct value once. Start an empty set with <code>set()</code>. Empty braces <code>{}</code> make an empty dictionary. Use <code>.add()</code> to put one value into the set, and <code>len()</code> to count the distinct values.</p>
 <pre><code>scans = [
     {"badge_id": "B2", "result": "admitted"},

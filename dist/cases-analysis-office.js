@@ -80,12 +80,17 @@ export const analysisOfficeCases = {
  ['may_ontime','May on-time percentage among eligible deliveries',50,'One of two dated deliveries is on time.'],
  ['avg_days','Average May delivery days',4,'(2 + 6) / 2 = 4.'],
  ['a_share','May Lane A share of all-lane freight as percent',30,'12 / 40 = 30%; June stays filtered out.']],
- evidence:['Record a one-to-many star-model diagram or export and provide eight named DAX measures.', 'Verify May totals and lane slices against independent calculations, with blank eligibility and non-additive ratio handling.', 'Demonstrate that changing month recomputes the denominator and removing lane preserves month.', 'The report has the required monthly, state/lane and category views with useful units.'],
+ evidence:['Record a one-to-many star-model diagram or export and provide eight named DAX measures.', 'Verify May totals and lane slices against independent calculations, with blank eligibility and non-additive ratio handling.', 'Demonstrate that changing month recomputes the denominator and removing lane preserves month.', 'The report has monthly, lane and category views with useful units.'],
  interview:['A date-filtered matrix shows a grand total unlike the simple average of lane ratios. When is the total right?',['When freight / GMV is re-evaluated in the overall date-filtered context','Only when every lane receives equal weight','When CALCULATE removes all context including the date'],0,'A ratio of aggregate measures re-evaluates at each context.',1]
 },
 'freight-capstone': {
- brief:'You are asked to recommend one pilot. Rebuild a small dataset at order and shipment grain using the certified group control file as an independent tie-out. Reconcile SQL and a BI view. Compute benchmark coverage, actionable excess, and cost-adjusted potential. Adoption is 35%, implementation costs 8, and on-time service cannot decline.',
- files:{'group-controls.csv':'group,gmv,freight,covered,above_benchmark\nNorth,500,70,70,30\nEast,350,40,40,10\nRemote,150,40,0,'},
+ brief:'Recommend one pilot. Load item and shipment rows separately and reconcile your group-level output to the supplied controls. Benchmark each shipment against the historical median for its seller and lane. Sum positive excess across matched shipments only. Reconcile SQL and a BI view. Adoption is 35%, implementation costs 8, and on-time service cannot decline.',
+ files:{
+  'items.csv':'item_id,order_id,group_id,gmv\n1,N1,North,100\n2,N1,North,150\n3,N2,North,250\n4,E1,East,180\n5,E2,East,170\n6,R1,Remote,150',
+  'shipments.csv':'shipment_id,order_id,group_id,seller,lane,freight,on_time\n1,N1,North,S1,North-1,5,1\n2,N1,North,S1,North-1,15,0\n3,N2,North,S1,North-1,50,1\n4,E1,East,S2,East-1,10,1\n5,E2,East,S2,East-1,30,0\n6,R1,Remote,S3,Remote-1,40,1',
+  'historical-freight.csv':'seller,lane,freight\nS1,North-1,15\nS1,North-1,20\nS1,North-1,25\nS2,East-1,14\nS2,East-1,20\nS2,East-1,26',
+  'group-controls.csv':'group_id,gmv,freight,covered,above_benchmark\nNorth,500,70,70,30\nEast,350,40,40,10\nRemote,150,40,0,',
+ },
  checks:[
  ['gmv','Overall GMV',1000,'500 + 350 + 150.'],
  ['share','Freight share as percent',15,'150 / 1,000 = 15%.'],

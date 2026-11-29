@@ -8,4 +8,6 @@ const changedInputs={
  c09:`INSERT INTO sales VALUES (90,'I','2026-01-10',12),(91,'I','2026-03-10',42),(92,'I','2026-03-14',91),(93,'J','2026-03-07',30);`,
  c10:`INSERT INTO orders VALUES (90,'O7',1,70,'paid'),(91,'O7',1,75,'paid'),(92,'O8',99,9,'paid'),(93,'O9',NULL,9,'paid');`,
 };
-export const sqlTransfer = exerciseId => changedInputs[exerciseId.split('-')[0]]??'';
+export const sqlTransfer = exerciseId => exerciseId==='c10-l4'
+ ? `INSERT INTO order_history VALUES (7,42,'2026-06-18 10:00:00',35),(8,42,'2026-07-01 00:00:00',55),(9,88,'2026-06-18 10:00:00',70);`
+ : changedInputs[exerciseId.split('-')[0]]??'';

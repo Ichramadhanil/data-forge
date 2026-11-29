@@ -108,7 +108,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
       exam:[passes===2,passes+' / 2 passed'],
     };
     return `<a class="back-link" href="#track/${track.id}">← ${esc(track.title)}</a>
-      <div class="chapter-head"><div class="eyebrow">${esc(unit.level.toUpperCase())}</div><h1>${esc(unit.title)}</h1><p>${esc(unit.skills.join(' · '))}</p>${progressMark(unit,state)}<div class="chapter-bookmark">${workspace.bookmarkButton(unit.id)}</div></div>
+      <div class="chapter-head chapter-intro"><div class="chapter-context"><div class="eyebrow">${esc(unit.level.toUpperCase())}</div><h1>${esc(unit.title)}</h1><p>${esc(unit.skills.join(' · '))}</p>${progressMark(unit,state)}</div><div class="chapter-bookmark">${workspace.bookmarkButton(unit.id)}</div></div>
       <nav aria-label="Module learning path"><ol class="forge-route-steps">${tabs.map(([id,title,glyph])=>{
         const [done,detail]=milestone[id];
         return `<li><a href="${titleLink(unit,id)}" ${tab===id?'aria-current="page"':''}><span class="step-glyph ${done?'done':''}">${icon(done?'check':glyph,15)}</span><span><span class="step-label">${title}</span><small>${detail}</small></span></a></li>`;

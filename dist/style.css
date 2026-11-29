@@ -222,8 +222,6 @@ summary { font-weight: 700; color: var(--accent-dark); font-size: .9rem; }
 .empty-state p { margin: 8px 0 13px; color: var(--muted); }
 input:not([type=radio]),select,textarea:not(#code-editor) { border: 1px solid #bcc6d9; border-radius: 8px; padding: 8px 10px; background: white; min-width: 0; max-width: 100%; }
 .notes-area { display: block; width: 100%; min-height: 235px; margin: 10px 0; resize: vertical; }
-.filter-bar,.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-#practice-search { flex: 1 1 200px; }
 .practice-row { display: grid; grid-template-columns: 38px minmax(0,1fr) max-content max-content auto; align-items: center; gap: 10px; padding: 10px 12px; color: var(--ink); }
 .practice-row small { display: block; }
 .project-card { overflow: hidden; color: var(--ink); }

@@ -228,8 +228,6 @@
 .atlas-audit-group summary::before { content:""; width:8px; height:8px; border-right:2px solid var(--accent); border-bottom:2px solid var(--accent); transform:rotate(-45deg); }
 .atlas-audit-group[open] summary::before { transform:rotate(45deg); }
 .atlas-audit-group summary small { font-size:.77rem; font-weight:650; color:var(--muted); white-space:nowrap; }
-.atlas-audit-group .table-scroll { margin-top:12px; }
-.atlas-audit-group td:nth-child(2),.atlas-audit-group td:last-child { white-space:nowrap; }
 
 .forge-route-steps {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-bottom:16px; padding:6px;
@@ -267,9 +265,8 @@
   .atlas-hub small { padding-left:1px; }
   .atlas-node { grid-column:1; grid-row:calc(var(--row) + 1); min-height:50px; padding:6px; gap:6px; position:relative; }
   .atlas-node[data-branch=reporting],.atlas-node[data-branch=automation],.atlas-node[data-branch=engineering] { grid-column:2; }
-  .atlas-node::after { content:""; position:absolute; width:5px; height:2px; z-index:-1; top:calc(50% - 1px); background:var(--branch); right:-6px; }
-  .atlas-node[data-branch=reporting]::after,.atlas-node[data-branch=automation]::after,.atlas-node[data-branch=engineering]::after { right:auto; left:-6px; }
   .atlas-node > svg { display:none; }
+  .atlas-node-text { overflow-wrap:anywhere; }
   .atlas-node .atlas-track-icon { width:25px; height:25px; }
   .atlas-node .atlas-track-icon svg { width:14px; }
   .atlas-module-links { grid-template-columns:minmax(0,1fr); }
