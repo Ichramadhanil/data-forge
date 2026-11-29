@@ -2,7 +2,7 @@ import {
   createElement,LayoutGrid,Map as MapIcon,CodeXml,FolderKanban,ChartNoAxesCombined,
   Settings2,ArrowRight,Check,Lock,Play,BookOpen,Sun,ChevronRight,Goal,
   Download,Layers3,Search,Network,List,Bookmark,Moon,X,Clock3,
-  NotebookPen,TimerReset,Command,Compass,PanelTop,Layers
+  NotebookPen,TimerReset,Command,Compass,PanelTop,Layers,Database
 } from 'lucide';
 
 const glyphs={
@@ -11,7 +11,7 @@ const glyphs={
   sun:Sun,chevron:ChevronRight,target:Goal,download:Download,layers:Layers3,
   search:Search,network:Network,list:List,bookmark:Bookmark,moon:Moon,close:X,
   clock:Clock3,notes:NotebookPen,review:TimerReset,command:Command,compass:Compass,
-  panel:PanelTop,stack:Layers,
+  panel:PanelTop,stack:Layers,database:Database,
 };
 
 export function icon(name: string, size=20): string {

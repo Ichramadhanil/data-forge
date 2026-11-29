@@ -63,11 +63,14 @@ function findLinks(links: Link[], query: string) {
 }
 
 const themeKey='dataforge-theme';
+const motionKey='dataforge-motion';
 const media=window.matchMedia('(prefers-color-scheme: dark)');
 let preference:Theme|undefined;
+let reduceMotion=false;
 try {
   const value=localStorage.getItem(themeKey);
   if (value==='dark'||value==='light') preference=value;
+  reduceMotion=localStorage.getItem(motionKey)==='reduce';
 } catch {/* The OS preference is available when storage is restricted. */}
 const theme=()=>preference??(media.matches?'dark':'light');
 function applyTheme(){
@@ -82,6 +85,12 @@ export function createWorkspace({topics,esc,icon,getState,save,render,passed}:Op
   const isMac = /Mac|iPad|iPhone/.test(navigator.userAgent);
   const shortcut=isMac?'⌘ K':'Ctrl K';
   applyTheme();
+  function applyMotion(){document.documentElement.toggleAttribute('data-reduced-motion',reduceMotion);}
+  applyMotion();
+  function motionControl(){
+    return `<label class="motion-control"><input id="reduce-motion" type="checkbox" ${reduceMotion?'checked':''}>
+      <span><strong>Reduce motion</strong><small>Turn off background and interface animations.</small></span></label>`;
+  }
 
   const dialog=document.createElement('dialog');
   dialog.className='command-dialog';
@@ -232,6 +241,12 @@ export function createWorkspace({topics,esc,icon,getState,save,render,passed}:Op
       try{localStorage.setItem(themeKey,preference);}catch{/* The current view still updates. */}
       applyTheme();updateThemeToggle();
     });
+    const motionToggle=document.querySelector<HTMLInputElement>('#reduce-motion');
+    motionToggle?.addEventListener('change',()=>{
+      reduceMotion=motionToggle.checked;
+      try{localStorage.setItem(motionKey,reduceMotion?'reduce':'system');}catch{/* The current view still updates. */}
+      applyMotion();
+    });
     for(const button of document.querySelectorAll<HTMLButtonElement>('[data-bookmark]')){
       button.onclick=()=>{
         const id=button.dataset.bookmark??'';
@@ -249,5 +264,5 @@ export function createWorkspace({topics,esc,icon,getState,save,render,passed}:Op
       };
     }
   }
-  return {toolbar,remember,bookmarkButton,savedView,overview,bind};
+  return {toolbar,remember,bookmarkButton,savedView,overview,motionControl,bind};
 }
