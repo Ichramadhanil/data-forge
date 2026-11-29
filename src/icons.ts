@@ -1,0 +1,20 @@
+import {
+  createElement,LayoutGrid,Map as MapIcon,CodeXml,FolderKanban,ChartNoAxesCombined,
+  Settings2,ArrowRight,Check,Lock,Play,BookOpen,Sun,ChevronRight,Goal,
+  Download,Layers3,Search,Network,List,Bookmark,Moon,X,Clock3,
+  NotebookPen,TimerReset,Command,Compass,PanelTop,Layers
+} from 'lucide';
+
+const glyphs={
+  grid:LayoutGrid,map:MapIcon,code:CodeXml,folder:FolderKanban,chart:ChartNoAxesCombined,
+  settings:Settings2,arrow:ArrowRight,check:Check,lock:Lock,play:Play,book:BookOpen,
+  sun:Sun,chevron:ChevronRight,target:Goal,download:Download,layers:Layers3,
+  search:Search,network:Network,list:List,bookmark:Bookmark,moon:Moon,close:X,
+  clock:Clock3,notes:NotebookPen,review:TimerReset,command:Command,compass:Compass,
+  panel:PanelTop,stack:Layers,
+};
+
+export function icon(name: string, size=20): string {
+  const glyph=Object.hasOwn(glyphs,name)?glyphs[name as keyof typeof glyphs]:BookOpen;
+  return createElement(glyph,{width:size,height:size,'stroke-width':1.75,'aria-hidden':'true',focusable:'false'}).outerHTML;
+}

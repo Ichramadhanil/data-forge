@@ -1,0 +1,41 @@
+# Data Forge — Technical Skills Workspace
+
+Self-paced technical training with pathways for Data Analysts, FP&A / Cost Analysts, and PMO / Program Coordinators. All lessons, cases and synthetic fixtures are available in English. The local SQL assistant lab includes Japanese input examples to exercise multilingual behavior.
+
+## Technical skill areas
+
+| Area | Coverage |
+| --- | --- |
+| Data analytics | Python and pandas ingestion, SQLite, SQL windows and NTILE, freight and GMV, lane and seller benchmarks, management KPI reporting |
+| Excel and BI | Tables, lookups, PivotTables, Power Query M, VBA refresh controls, Power BI models and DAX, decision decks |
+| FP&A and cost engineering | Budgets, ratios, should-cost BOMs, target costing, variance analysis, VE/VA, supplier comparisons, Excel/Python parity, cash flow and feasibility |
+| PMO, lean and research | Project initiation, WBS, RACI, Gantt, critical path, risk registers, earned value, Pareto, causal investigation, A3/PDCA, interviews and technology roadmaps |
+| Software, AI and operations | Git, pytest, Actions, agent-assisted review, local text-to-SQL, SQLGlot, holdout evaluation, REST, Telegram mocks, systemd |
+| Electrical and embedded | Training load schedules, single-line drawings and cable screening, ESP32 serial parsing and monitor tests, mechanical interface review |
+
+The skill map contains 29 modules, including three role capstones. The CV coverage page maps 43 technical competency groups to their lessons and exam evidence. It links to public hiring guidance, role requirements, assessment blueprints, official training, and candidate accounts.
+
+## Two independent exams per topic
+
+- **Knowledge** uses six scenario questions in each of the 58 topics. Five correct answers pass.
+- **Technical skills** uses an original work sample. For the 29 coding chapters, submit executable work after all automated checks pass. SQL also tests a changed fixture.
+- For the 29 CV-aligned modules, build an artifact in the named tool and import the five-row output CSV. At least four outputs, including the critical output, must match. Record your self or peer review of four artifact criteria. Browser storage keeps the artifact name, size, review notes, and results.
+- Both passes are required for current topic completion. Earlier combined exams and workbench notes are included in backups.
+
+The worked lesson, guided drill, work sample and independent exams have different roles. Before checking a solution, predict an output and a boundary. When a method is missed, use the linked lesson and the retrieval queue. Correct due reviews extend the interval from one to three, seven, fourteen and thirty days.
+
+## Coding curriculum
+
+The coding path includes five Python Starter chapters and 24 core chapters in Python, SQL, statistics, R and machine learning. Each coding chapter has three lessons, three browser labs and both exams. Four coding portfolio projects have synthetic datasets and review rubrics.
+
+## Run and verify
+
+Use Node.js 24. Install dependencies with `npm ci`, then run `npm start` and open [the local workspace](http://127.0.0.1:5173). On Windows, `start-local.cmd` also starts the installed app. Pyodide and WebR load on demand, and the SQL exercises use SQLite.
+
+Run `npm run check` to check curriculum structure, lesson alignment, grading, backup compatibility, and TypeScript. The development server's `/__qa` page runs the browser code workers with reference solutions and starter submissions. `npm run build` generates the site in `build/` and `npm run preview` serves it at the local port 4173. The GitHub Actions workflow checks and publishes the generated files to GitHub Pages. The website source is in `dist/` and `src/`.
+
+## Workspace tools
+
+Use **Ctrl+K** or **⌘K** to search for a topic, term, or workspace page. Save a topic to create a reading list. The overview resumes your last study location and tracks topics where both exams have passed. In the CodeMirror editor, **Ctrl+Enter** or **⌘Enter** checks your answer and **Escape** moves focus to the Run button.
+
+Saved work belongs to this browser and site address. To move from another deployment or browser, export a JSON backup through **Progress & backups** there and import it on the new site. Imports recognize original Data Forge v1 exports and preserve exam history, archived drafts, and portfolio work.

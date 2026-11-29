@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Data Forge runtime verification</title><style>body{font:14px/1.7 system-ui;padding:30px;max-width:1100px;margin:auto;color:#234;background:#f4f8f0}button{padding:15px;font:inherit}pre{white-space:pre-wrap;font-size:12px}.fail{color:#a33}.pass{color:#386c21}</style><h1>Actual browser runtime verification</h1><p>This local-only development page uses the same production workers. It does not modify learning progress.</p><button id="start">Run reference and starter checks</button><p id="status">Not started</p><pre id="log"></pre><script type="module">
+import{chaptersA}from'/curriculum-a.js';import{chaptersB}from'/curriculum-b.js';import{chaptersC}from'/curriculum-c.js';
+import {beginnerA} from '/beginner-a.js';
+import {beginnerB} from '/beginner-b.js';
+import {beginnerC} from '/beginner-c.js';
+import {sqlTransfer} from '/sql-transfer.js';
+const starter = [...beginnerA, ...beginnerB, ...beginnerC];
+const chapters = new URLSearchParams(location.search).has('starter') ? starter
+  : [...starter, ...chaptersA, ...chaptersB, ...chaptersC];
+const exercises = chapters.flatMap(c => [...c.labs, c.exam.challenge]);
+document.querySelector('#start').textContent = 'Run ' + exercises.length + ' reference and starter checks';
+const workers={};let n=0;
+function run(l,code){return new Promise(resolve=>{const key=l.language==='r'?'r':'python';const w=workers[key]||=(new Worker('/'+key+'-worker.js',{type:'module'}));const id=++n;const timer=setTimeout(()=>{w.terminate();delete workers[key];resolve({ok:false,error:'180 second timeout'});},180000);w.onmessage=e=>{if(e.data.id!==id)return;if(e.data.type==='status'){document.querySelector('#status').textContent=l.id+': '+e.data.message;return;}clearTimeout(timer);resolve(e.data);};w.onerror=e=>{clearTimeout(timer);w.terminate();delete workers[key];resolve({ok:false,error:e.message});};w.postMessage({...l,id,code,sqlVariant:l.language==='sql'?sqlTransfer(l.id):'',grade:true});});}
+document.querySelector('#start').onclick=async()=>{document.querySelector('#start').disabled=true;let passed=0,rejected=0;const failed=[];for(const l of exercises){document.querySelector('#status').textContent='Running '+l.id;const r=await run(l,l.solution);const s=await run(l,l.starter);if(r.ok&&r.passed)passed++;else failed.push({id:l.id,phase:'reference',error:r.error||'not passed'});if(!s.passed)rejected++;else failed.push({id:l.id,phase:'starter',error:'starter unexpectedly passed'});const line=document.createElement('div');line.className=r.passed&&!s.passed?'pass':'fail';line.textContent=l.id+' '+l.language+' reference='+(r.passed?'PASS':'FAIL')+' starter='+(!s.passed?'REJECTED':'ACCEPTED')+(r.error?' '+r.error:'');document.querySelector('#log').append(line);}document.querySelector('#status').textContent='DONE: '+passed+'/'+exercises.length+' reference passed, '+rejected+'/'+exercises.length+' starter rejected; '+failed.length+' failures.';if(failed.length){const p=document.createElement('pre');p.textContent=JSON.stringify(failed,null,2);document.body.append(p);}for(const w of Object.values(workers))w.terminate();};
+</script></html>
