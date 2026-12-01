@@ -201,7 +201,7 @@ export function createArena({esc, icon, getState, save, render, toast, download,
   function technical(s, route) {
     const n = Math.min(s.tasks.length, Math.max(1, Number(route[4])||1)) - 1;
     const t = s.tasks[n];
-    return `<div class="arena-task-picker">${s.tasks.map((x,i)=>`<a href="#arena/s/${s.id}/technical/${i+1}" class="${i===n?'selected':''}" ${i===n?'aria-current="step"':''}><span>${taskDone(s.id,x.id)?icon('check',15):String(i+1).padStart(2,'0')}</span><div><small>${esc(x.level)} · ${x.minutes} min · ${kindLabel(x.kind)}</small><strong>${esc(x.title)}</strong></div></a>`).join('')}</div>
+    return `<div class="arena-task-picker">${s.tasks.map((x,i)=>`<a href="#arena/s/${s.id}/technical/${i+1}" class="${i===n?'selected':''}" ${i===n?'aria-current="step"':''}><span>${taskDone(s.id,x.id)?icon('check',15):String(i+1).padStart(2,'0')}</span><div><small>${esc(x.level)} · ${x.minutes} min · ${kindLabel(x.kind)}${peek(s.id).b?.[x.id]!==undefined?` · best ${peek(s.id).b[x.id]}%`:''}</small><strong>${esc(x.title)}</strong></div></a>`).join('')}</div>
       ${taskView(t, {owner:s.id, done:taskDone(s.id,t.id)})}`;
   }
   const kindLabel = k => ({sql:'SQL, graded live',python:'Python, graded live',numeric:'Results check',case:'Case with rubric'})[k] ?? k;
@@ -295,7 +295,11 @@ export function createArena({esc, icon, getState, save, render, toast, download,
     const out = document.querySelector('#arena-output'); if (!out) return;
     const passed = result.ok && result.passed && current.grade && document.querySelector('#arena-editor')?.value===current.code;
     out.className = 'output ' + (result.ok ? 'ok' : 'error');
-    out.textContent = (result.output ? result.output + '\n\n' : '') + (!result.ok ? '× ' + result.error : !current.grade ? '✓ Ran. Use "Check against hidden data" to grade it.' : passed ? '✓ All checks passed, including the changed dataset.' : 'Ran, but the checks did not pass.');
+    const sc = result.score, pct = sc?.total ? Math.round(sc.passed/sc.total*100) : null;
+    const detail = [...(result.failures??[]).map(f=>'• '+f), ...(result.notes??[]).map(n=>'ℹ '+n)].join('\n');
+    const graded = pct===null ? (passed ? '✓ All checks passed.' : '× The checks did not pass.') : `${passed?'✓':'×'} ${sc.passed}/${sc.total} checks passed (${pct}%)${passed?', including the changed dataset. Your approach does not need to match the reference.':''}`;
+    out.textContent = (result.output ? result.output + '\n\n' : '') + (!result.ok ? '× ' + result.error : !current.grade ? '✓ Ran. Use "Check against hidden data" to grade it.' : graded + (detail ? '\n' + detail : ''));
+    if (current.grade && pct!==null && current.el.isConnected) { const r = current.el.dataset.mock ? mockRec(current.el.dataset.owner) : rec(current.el.dataset.owner); r.b ??= {}; if (pct > (r.b[current.el.dataset.task] ?? -1)) { r.b[current.el.dataset.task] = pct; save(); } }
     const st=document.querySelector('#arena-status'); if (st) st.textContent = result.ok ? 'Complete' : 'Needs attention';
     const tableHtml = result.table ? `<div class="table-scroll" tabindex="0"><table><thead><tr>${result.table.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${result.table.rows.slice(0,50).map(row=>`<tr>${row.map(v=>`<td>${v===null?'<em>NULL</em>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
     lastRun[current.el.dataset.task] = {text:out.textContent, cls:out.className.replace('output','').trim(), table:tableHtml};

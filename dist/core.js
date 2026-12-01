@@ -221,6 +221,7 @@ export function validateImport(v){
   optional(value,result,'passed',boolean,label);
   optional(value,result,'assisted',boolean,label);
   optional(value,result,'at',timestamp,label);
+  optional(value,result,'best',(v,name)=>number(v,name,0,100,true),label);
   optional(value,result,'revision',(v,name)=>number(v,name,1,ASSESSMENT_REVISION,true),label);
   return result;
  });
@@ -261,13 +262,14 @@ export function validateImport(v){
   object(value,label);
   const key=k=>{if(!/^[a-z0-9-]{1,48}$/.test(k))fail(label+' (key)');return k;};
   const stamps=(m,l)=>{object(m,l);const e=Object.entries(m);if(e.length>200)fail(l);return Object.fromEntries(e.map(([k,t])=>[key(k),timestamp(t,l+'.'+k)]));};
+  const scores=(m,l)=>{object(m,l);const e=Object.entries(m);if(e.length>200)fail(l);return Object.fromEntries(e.map(([k,t])=>[key(k),number(t,l+'.'+k,0,100,true)]));};
   const out={s:{},m:{}};
   if(Object.hasOwn(value,'s')){object(value.s,label+'.s');for(const [id,r] of Object.entries(value.s)){object(r,label+'.s.'+id);const c={};
     for(const f of ['k','p'])if(Object.hasOwn(r,f))c[f]=number(r[f],label+'.s.'+id+'.'+f,0,100,true);
     for(const f of ['kAt','pAt'])if(Object.hasOwn(r,f))c[f]=timestamp(r[f],label+'.s.'+id+'.'+f);
-    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.s.'+id+'.t');out.s[key(id)]=c;}}
+    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.s.'+id+'.t');if(Object.hasOwn(r,'b'))c.b=scores(r.b,label+'.s.'+id+'.b');out.s[key(id)]=c;}}
   if(Object.hasOwn(value,'m')){object(value.m,label+'.m');for(const [id,r] of Object.entries(value.m)){object(r,label+'.m.'+id);const c={};
-    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.m.'+id+'.t');out.m[key(id)]=c;}}
+    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.m.'+id+'.t');if(Object.hasOwn(r,'b'))c.b=scores(r.b,label+'.m.'+id+'.b');out.m[key(id)]=c;}}
   return out;
  },'root');
  optional(v,clean,'activity',(value,label)=>{

@@ -30,6 +30,11 @@
       ['c17-l1','pendapatan <- c(36,50,40)\ntotal <- 126',/inputs changed/],
       ['c10-l4',byId.get('c10-l4')?.solution.replace(/sold_on ([<>])/g,'DATE(sold_on) $1'),/both index keys/],
     ].filter(([id])=>byId.has(id));
+    // Different but correct submissions must pass: copied dataset lines, other column names, other formatting.
+    const flexible=[
+      ['b01-l2','raw_units = "6"\nraw_price = "3.25"\nunits = int(raw_units)\nprice = float(raw_price)\n\nlabel = "Units: " + str(units)\nprint(label)'],
+      ['c06-l2','select channel as ch,\n       sum(discount is null) as n_missing,\n       sum(amount - ifnull(discount, 0)) as revenue\nfrom orders\ngroup by 1\norder by ch'],
+    ].filter(([id])=>byId.has(id));
     const start=document.querySelector('#start'), status=document.querySelector('#status'), log=document.querySelector('#log');
     start.textContent='Run '+exercises.length+' exercise checks';
     const workers={};
@@ -72,8 +77,14 @@
         if(accepted)regressions++;
         append(accepted,id+' weak submission '+(accepted?'REJECTED':'FAILED REGRESSION CHECK')+' · '+(result.error??''));
       }
-      const failures=2*exercises.length+mutations.length-passed-rejected-regressions;
-      status.textContent='DONE: '+passed+'/'+exercises.length+' references passed, '+rejected+'/'+exercises.length+' starters rejected, '+regressions+'/'+mutations.length+' weak submissions rejected; '+failures+' failures.';
+      let flexiblePassed=0;
+      for(const [id,submission] of flexible){
+        const result=await run(byId.get(id),submission);
+        if(result.passed)flexiblePassed++;
+        append(result.passed,id+' alternative correct submission '+(result.passed?'ACCEPTED':'REJECTED')+' · '+(result.error??''));
+      }
+      const failures=2*exercises.length+mutations.length+flexible.length-passed-rejected-regressions-flexiblePassed;
+      status.textContent='DONE: '+passed+'/'+exercises.length+' references passed, '+rejected+'/'+exercises.length+' starters rejected, '+regressions+'/'+mutations.length+' weak submissions rejected, '+flexiblePassed+'/'+flexible.length+' alternative answers accepted; '+failures+' failures.';
       for(const worker of Object.values(workers))worker.terminate();
     };
   </script>

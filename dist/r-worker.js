@@ -10,10 +10,13 @@ async function execute(m){
   }
   const rString=s=>JSON.stringify(s||'');
   const variant=m.grade?rTransfer(m.exerciseId):null;
+  // Lines that repeat the given dataset are ignored on replay so copied inputs do not mask changed data.
+  const given=new Set((m.setup||'').split('\n').map(line=>line.trim()).filter(line=>/^[A-Za-z_.][\w.]*\s*(<-|=)/.test(line)&&[...'([{'].every((open,i)=>line.split(open).length===line.split(')]}'[i]).length)));
+  const replayCode=(m.code||'').split('\n').filter(line=>!given.has(line.trim())).join('\n');
   const replay=variant?`tryCatch({
     .replay <- new.env(parent=globalenv())
     eval(parse(text=${rString(variant[0])}), envir=.replay)
-    invisible(capture.output(eval(parse(text=${rString(m.code)}), envir=.replay)))
+    invisible(capture.output(eval(parse(text=${rString(replayCode)}), envir=.replay)))
     eval(parse(text=${rString(variant[1])}), envir=.replay)
   }, error=function(e) stop(paste("The supplied inputs changed:", conditionMessage(e)), call.=FALSE))`:'';
   const program=`local({
