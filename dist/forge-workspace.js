@@ -2,6 +2,7 @@ import {tracks, modules, levels, lessonPractice, correctAnswer, gradeSkill, comp
 
 import {interviewStatus,newInterview,passMark,seedRecall} from './interviews.js';
 import {createSkillAtlas} from './skill-atlas.js';
+import {pips,logActivity} from '../src/studio.ts';
 
 const byId = Object.fromEntries(modules.map(unit => [unit.id, unit]));
 const findTrack = id => tracks.find(track => track.id === id);
@@ -29,7 +30,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
     const more=unit.skills.length-2;
     return `<a class="forge-unit-row" data-branch="${track.id}" href="${titleLink(unit)}">
       <div class="atlas-unit-info"><span class="atlas-track-icon">${icon(track.icon,17)}</span><div><h3>${esc(unit.title)}</h3><p>${esc(skills)}${more>0?' · +'+more:''}</p></div></div>
-      <div class="forge-unit-meta">${badge(unit.level,'forge-level '+levelClass(unit.level))}${progressMark(unit,state)}${icon('chevron',17)}</div></a>`;
+      <div class="forge-unit-meta">${badge(unit.level,'forge-level '+levelClass(unit.level))}${(r=>pips(r.knowledge!==null&&r.knowledge>=passMark,r.work.passed))(interviewStatus(state,unit))}${icon('chevron',17)}</div></a>`;
   }
   function home(state) {
     return `${workspace.overview()}
@@ -43,7 +44,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
   function trackView(track,state) {
     const list = modules.filter(unit => unit.track === track.id).sort((a,b) => levels.indexOf(a.level) - levels.indexOf(b.level));
     const complete = list.filter(unit => interviewStatus(state,unit).passed).length;
-    return `<a class="back-link" href="#skills">← Skill map</a><div class="page-head"><div><div class="eyebrow">SKILL AREA</div><h1>${esc(track.title)}</h1><p>${esc(track.description)}</p></div>${badge(complete + ' / ' + list.length + ' complete','green')}</div>
+    return `<a class="back-link" href="#skills">← Skill map</a><div class="page-head"><div><div class="eyebrow">Skill area</div><h1>${esc(track.title)}</h1><p>${esc(track.description)}</p></div>${badge(complete + ' / ' + list.length + ' complete','green')}</div>
       <div class="forge-unit-list">${list.map(unit=>unitRow(unit,state)).join('')}</div>
       <section class="panel forge-sources"><h2>Reference documentation</h2><ul>${track.references.map(([label,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)}</a></li>`).join('')}</ul></section>`;
   }
@@ -51,7 +52,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
     const [title, content, example] = unit.lessons[step];
     return `<div class="forge-study"><nav aria-label="Lessons" class="forge-side-list">${unit.lessons.map(([label],i)=>
       `<a href="${titleLink(unit,'learn',i)}" ${i===step?'aria-current="step"':''}><span>${entry.read?.includes(i)?'✓':i+1}</span>${esc(label)}</a>`).join('')}</nav>
-      <article class="panel forge-lesson"><div class="eyebrow">LESSON ${step+1} OF ${unit.lessons.length}</div><h2>${esc(title)}</h2><p>${esc(content)}</p>
+      <article class="panel forge-lesson"><div class="eyebrow">Lesson ${step+1} of ${unit.lessons.length}</div><h2>${esc(title)}</h2><p>${esc(content)}</p>
       <div class="forge-example"><h3>Worked example</h3><p>${esc(example)}</p></div>
       <div class="actions"><button class="btn secondary" id="forge-mark-read" ${entry.read?.includes(step)?'disabled':''}>${entry.read?.includes(step)?'Completed':'Mark lesson complete'}</button>
        <a class="btn primary" href="${titleLink(unit,'drill',step)}">Try this skill ${icon('arrow',16)}</a></div>
@@ -68,7 +69,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
     const next = step === unit.lessons.length-1 ? titleLink(unit,'lab') : titleLink(unit,'learn',step+1);
     return `<div class="forge-study"><nav aria-label="Practice cases" class="forge-side-list">${unit.lessons.map(([label],i)=>
       `<a href="${titleLink(unit,'drill',i)}" ${i===step?'aria-current="step"':''}><span>${correctAnswer(unit.lessons[i][3],entry.drills?.[i])?'✓':i+1}</span>${esc(label)}</a>`).join('')}</nav>
-      <section class="panel forge-lesson"><div class="eyebrow">GUIDED DRILL ${step+1}</div><h2 id="forge-question" tabindex="-1">${esc(item[0])}</h2>
+      <section class="panel forge-lesson"><div class="eyebrow">Guided drill ${step+1}</div><h2 id="forge-question" tabindex="-1">${esc(item[0])}</h2>
       <form id="forge-drill">${questionForm(item,response)}<button class="btn primary" type="submit">Check answer</button></form>
       ${response?`<p class="notice ${wasCorrect?'success':'danger'}" role="status"><strong>${wasCorrect?'Correct.':'Review this method.'}</strong> ${esc(rationale(item))}</p>`:''}
       <div class="actions"><a class="btn secondary" href="${titleLink(unit,'learn',lesson)}">Review lesson</a><a class="btn secondary" href="${next}">${step===unit.lessons.length-1?'Open workbench':'Next lesson'} ${icon('arrow',16)}</a></div></section></div>`;
@@ -76,7 +77,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
   function workbench(unit,entry) {
     const [tool,brief,steps,checks,files] = unit.lab;
     return `<div class="forge-lab-grid"><article class="panel forge-lesson">
-      <div class="eyebrow">PRACTICAL WORKBENCH</div><h2>Build the deliverable</h2><p>${esc(brief)}</p>
+      <div class="eyebrow">Practical workbench</div><h2>Build the deliverable</h2><p>${esc(brief)}</p>
       <h3>Tools</h3><p>${esc(tool)}</p>
       <h3>Build sequence</h3><p>Before opening the checks, predict a control total and a boundary. Run the actual tool with the starter files, then change one input and explain which result should move.</p><ol>${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
       <div class="lesson-links"><strong>Use the methods from this module</strong>${unit.lessons.map(([title],i)=>`<a href="${titleLink(unit,'learn',i)}">${esc(title)}</a>`).join('')}</div>
@@ -108,7 +109,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
       exam:[passes===2,passes+' / 2 passed'],
     };
     return `<a class="back-link" href="#track/${track.id}">← ${esc(track.title)}</a>
-      <div class="chapter-head chapter-intro"><div class="chapter-context"><div class="eyebrow">${esc(unit.level.toUpperCase())}</div><h1>${esc(unit.title)}</h1><p>${esc(unit.skills.join(' · '))}</p>${progressMark(unit,state)}</div><div class="chapter-bookmark">${workspace.bookmarkButton(unit.id)}</div></div>
+      <div class="chapter-head chapter-intro"><div class="chapter-context"><div class="eyebrow">${esc(unit.level)}</div><h1>${esc(unit.title)}</h1><p>${esc(unit.skills.join(' · '))}</p>${progressMark(unit,state)}</div><div class="chapter-bookmark">${workspace.bookmarkButton(unit.id)}</div></div>
       <nav aria-label="Module learning path"><ol class="forge-route-steps">${tabs.map(([id,title,glyph])=>{
         const [done,detail]=milestone[id];
         return `<li><a href="${titleLink(unit,id)}" ${tab===id?'aria-current="page"':''}><span class="step-glyph ${done?'done':''}">${icon(done?'check':glyph,15)}</span><span><span class="step-label">${title}</span><small>${detail}</small></span></a></li>`;
@@ -132,7 +133,7 @@ export function createForgeWorkspace({esc, icon, badge, save, render, download, 
       save();
     }
     const val = form => String(new FormData(form).get('answer')??'').trim().slice(0,80);
-    $('#forge-mark-read')?.addEventListener('click', () => { entry.read = [...new Set([...(entry.read??[]),step])]; save(); render(); });
+    $('#forge-mark-read')?.addEventListener('click', () => { if(!entry.read?.includes(step))logActivity(state); entry.read = [...new Set([...(entry.read??[]),step])]; save(); render(); });
     $('#forge-drill')?.addEventListener('submit',event => {
       event.preventDefault();
       const answer = val(event.currentTarget);

@@ -25,9 +25,9 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
   return `<section class="panel interview-overview"><h2>Two independent assessments</h2><p>Pass knowledge and technical skills separately to pass this topic. Study the aligned lessons first, then work through an original interview case.</p>
    ${result.passed?`<p class="notice success">Topic passed · knowledge ${result.knowledge}% · skills ${result.work.score}%.</p>`:''}
    ${result.legacy||(!topic.exam&&state.forge[topic.id]?.attempts?.length)?'<p class="notice">Earlier attempts remain in your course history. The current assessment records the two results separately.</p>':''}
-   <div class="interview-cards"><article><span class="eyebrow">KNOWLEDGE EXAM</span><h3>Explain and diagnose</h3><p>Six case questions about expected outputs, failure modes and decisions. Pass at 80% or above.</p><p class="interview-status">${result.knowledge===null?'Ready to start':'Best score '+result.knowledge+'%'}</p>
+   <div class="interview-cards"><article><span class="eyebrow">Knowledge exam</span><h3>Explain and diagnose</h3><p>Six case questions about expected outputs, failure modes and decisions. Pass at 80% or above.</p><p class="interview-status">${result.knowledge===null?'Ready to start':'Best score '+result.knowledge+'%'}</p>
    <a class="btn primary" href="${link(topic,'knowledge')}">${entry.knowledgeDraft?'Resume exam':'Open knowledge exam'} ${icon('arrow',16)}</a></article>
-   <article><span class="eyebrow">TECHNICAL SKILLS EXAM</span><h3>Build and verify</h3><p>${topic.exam?'Implement a runnable solution. Every automated correctness and boundary check must pass.':'Build a deliverable, pass at least four of five outputs including the critical check, and verify the result on a changed scenario.'}</p><p class="interview-status">${workLabel}</p>
+   <article><span class="eyebrow">Technical skills exam</span><h3>Build and verify</h3><p>${topic.exam?'Implement a runnable solution. Every automated correctness and boundary check must pass.':'Build a deliverable, pass at least four of five outputs including the critical check, and verify the result on a changed scenario.'}</p><p class="interview-status">${workLabel}</p>
    <a class="btn primary" href="${topic.exam?hub(topic)+'/technical':link(topic,'technical')}">Open skills exam ${icon('arrow',16)}</a></article></div></section>`;
  }
  function knowledge(topic,entry,route){
@@ -47,7 +47,7 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
    <section class="panel forge-lesson" aria-label="Knowledge exam case">${step===7?`<h2 id="interview-question" tabindex="-1">Review your responses</h2><p>${answered} of six cases answered.</p>
     <ul class="submit-checklist">${items.map(({item},i)=>`<li><a href="${link(topic,'knowledge',i+1)}">Case ${i+1}</a><span>${active[i]?esc(txt(item,active[i])):'Unanswered'}</span></li>`).join('')}</ul>
     <button class="btn primary interview-fit" id="interview-submit" ${answered!==6?'disabled':''}>Submit knowledge exam</button>`:
-    `<div class="eyebrow">CASE ${step} OF 6</div>${prompt(items[step-1].item)}
+    `<div class="eyebrow">Case ${step} of 6</div>${prompt(items[step-1].item)}
     <form id="interview-answer">${forms(items[step-1].item,active[step-1],knowledgeChoiceOrder(items,entry.knowledgeRound)[step-1])}<button type="submit" class="btn primary">${step===6?'Review responses':'Next case'} ${icon('arrow',16)}</button></form>`}</section></div>`;
  }
  function technical(topic,entry){
@@ -96,7 +96,7 @@ export function createInterviewUI({esc,badge,icon,save,render,toast,download,top
   const mode=route[2];
   const entry=getInterview(state,topic.id);
   const page=mode==='technical'&&!topic.exam?technical(topic,entry):mode==='recall'?recallCard(topic,entry):knowledge(topic,entry,route);
-  return `<a class="back-link" href="${hub(topic)}">← Assessments</a><div class="chapter-head"><div class="eyebrow">${esc(label(topic).toUpperCase())}</div><h1>${esc(topic.title)}</h1>
+  return `<a class="back-link" href="${hub(topic)}">← Assessments</a><div class="chapter-head"><div class="eyebrow">${esc(label(topic))}</div><h1>${esc(topic.title)}</h1>
     <div class="chapter-badges"><a href="${hub(topic)}">Both exams</a><a href="${link(topic,'recall')}">Retrieval review</a></div></div>${page}`;
  }
  function readAnswer(form){return String(new FormData(form).get('answer')??'').trim().slice(0,80);}

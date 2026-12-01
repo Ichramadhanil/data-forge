@@ -13,7 +13,7 @@ Self-paced technical training with pathways for Data Analysts, FP&A / Cost Analy
 | Software, AI and operations | Git, pytest, Actions, agent-assisted review, local text-to-SQL, SQLGlot, holdout evaluation, REST, Telegram mocks, systemd |
 | Electrical and embedded | Training load schedules, single-line drawings and cable screening, ESP32 serial parsing and monitor tests, mechanical interface review |
 
-The skill map contains 29 modules, including three role capstones. The CV coverage page maps 43 technical competency groups to their lessons and exam evidence. It links to public hiring guidance, role requirements, assessment blueprints, official training, and candidate accounts.
+The Interview Arena adds 35 CV skills with 210 knowledge questions, 105 interview prompts, 70 live technical tests and 8 mock interview loops. The skill map contains 29 modules, including three role capstones. The CV coverage page maps 43 technical competency groups to their lessons and exam evidence. It links to public hiring guidance, role requirements, assessment blueprints, official training, and candidate accounts.
 
 ## Two independent exams per topic
 
@@ -34,7 +34,25 @@ Use Node.js 24. Install dependencies with `npm ci`, then run `npm start` and ope
 
 Run `npm run check` to check curriculum structure, lesson alignment, grading, backup compatibility, and TypeScript. The development server's `/__qa` page runs the browser code workers with reference solutions, starters and deliberately weak submissions. `npm run build` generates the site in `build/` and `npm run preview` serves it at the local port 4173. The GitHub Actions workflow checks and publishes the generated files to GitHub Pages. The website source is in `dist/` and `src/`.
 
+## Interview Arena
+
+`#arena` trains every technical skill on the four CVs (35 skills across data and analytics, Excel and BI, cost and finance, delivery and improvement, and software, AI and engineering) for technical interviews. Each skill has:
+
+- **Knowledge test**: six scenario questions with shuffled options, explanations and an 80% pass mark
+- **Explain aloud**: three interview questions with a two-minute timer, a model answer checklist and likely follow-ups; 75% self-score to pass
+- **Live technical test**: two timed tasks. SQL and Python run in the browser and are checked again on a changed hidden dataset. Excel, Power Query, Power BI and VBA tests provide CSV files to build in the real tool and check the results. Case tests combine numeric checks with a rubric.
+
+Eight mock interview loops (24 parts) cover realistic issues for each role: a regional freight spike, an on-time drop after a carrier change, a margin miss with FX, a supplier quote above should-cost, a launch slipping three weeks, rising scrap, missed alerts after an API change and an LLM feature launch review.
+
+The capability map and four milestones (Foundation, Hands-on, Interview-ready, Loop-ready) show readiness per role. Arena progress is part of the JSON backup.
+
 ## Workspace tools
+
+The **Overview** shows a Forge log: a six-month heatmap of study actions (lessons finished, labs passed, exams taken, reviews and focus sessions), the current streak and an adjustable daily target. The log is calculated from saved progress, so it travels with JSON backups.
+
+The **Reference library** (`#library`) holds nine quick-reference sheets (Python, pandas, SQL, Excel and Power Query, DAX, R, statistics, FP&A and cost engineering, Git and pytest), a 60-term glossary and three live calculators for earned value, investment cases and break-even. Every code sample in lessons and sheets has a copy button.
+
+Press **?** for keyboard shortcuts. **G** then a letter jumps between pages: **O** overview, **S** skill map, **C** curriculum, **P** practice, **L** reference library, **R** retrieval review, **M** my progress. **T** starts or pauses the focus timer.
 
 Use **Ctrl+K** or **⌘K** to search for a topic, term, or workspace page. Save a topic to create a reading list. The overview resumes your last study location and tracks topics where both exams have passed. In the CodeMirror editor, **Ctrl+Enter** or **⌘Enter** checks your answer and **Escape** moves focus to the Run button.
 

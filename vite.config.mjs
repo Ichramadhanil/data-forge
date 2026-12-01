@@ -17,7 +17,7 @@ export default defineConfig({
     name:'font-license-notices',
     apply:'build',
     async generateBundle(){
-      for(const family of ['manrope','space-grotesk']){
+      for(const family of ['manrope','newsreader','jetbrains-mono']){
         const source=await readFile(new URL(`./node_modules/@fontsource-variable/${family}/LICENSE`,import.meta.url),'utf8');
         this.emitFile({type:'asset',fileName:`licenses/${family}.txt`,source});
       }
