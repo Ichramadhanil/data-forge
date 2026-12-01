@@ -443,6 +443,18 @@ const arenaState = validateImport(JSON.parse(JSON.stringify({...emptyState(), ar
 assert.equal(arenaState.arena.s['sql-joins'].k, 100);
 assert.throws(() => validateImport({...emptyState(), arena: {s: {'Bad Key': {}}}}));
 
+const {mergeProgress} = await import('./dist/sync-merge.js');
+const deviceA = {...emptyState(), read: {'c01-0': true}, labs: {x: {passed: true, at: 5}}, code: {x: 'new draft'}, bookmarks: ['c01'], forge: {u: {read: [0, 2]}}, arena: {s: {'sql-joins': {k: 80}}, m: {}}};
+const deviceB = {...emptyState(), read: {'c02-1': true}, labs: {x: {passed: false, at: 9}}, code: {x: 'old draft'}, bookmarks: ['c05'], forge: {u: {read: [1]}}, arena: {s: {'sql-joins': {k: 100, p: 60}}, m: {}}};
+const merged = mergeProgress(deviceA, deviceB);
+assert.deepEqual(Object.keys(merged.read).sort(), ['c01-0', 'c02-1']);
+assert.equal(merged.labs.x.passed, true); assert.equal(merged.labs.x.at, 9);
+assert.equal(merged.code.x, 'new draft');
+assert.deepEqual([...merged.bookmarks].sort(), ['c01', 'c05']);
+assert.deepEqual([...merged.forge.u.read].sort(), [0, 1, 2]);
+assert.deepEqual(merged.arena.s['sql-joins'], {k: 100, p: 60});
+validateImport(JSON.parse(JSON.stringify(merged)));
+
 console.log(JSON.stringify({
   status: 'PASS',
   arenaSkills: arenaSkills.length,
