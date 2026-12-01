@@ -450,3 +450,24 @@ code,pre,kbd,.ref-code,.cm-content { font-variant-ligatures:none; font-feature-s
 .chip-dot { background:var(--ember) !important; }
 .forge-editor-host .cm-editor,.forge-editor-host .cm-gutters,.forge-editor-host .cm-scroller { background-color:#171615 !important; }
 .forge-editor-host .cm-activeLine,.forge-editor-host .cm-activeLineGutter { background-color:#211f1d !important; }
+
+/* Cloud sync */
+.sync-indicator { display:inline-flex; align-items:center; gap:6px; color:var(--faint); font-size:.78rem; white-space:nowrap; }
+.sync-indicator:hover { color:var(--ink); text-decoration:none; }
+.sync-indicator span { width:7px; height:7px; border-radius:50%; background:#3f9d6b; }
+.sync-indicator[data-state=off] span { background:var(--line-strong); }
+.sync-indicator[data-state=syncing] span { background:var(--ember); }
+.sync-indicator[data-state=error] span,.sync-indicator[data-state=offline] span { background:var(--danger); }
+.sync-panel { padding:22px; border-radius:16px; margin-bottom:16px; display:grid; gap:12px; }
+.sync-head { display:flex; gap:12px; align-items:start; }
+.sync-head h2 { font-size:1.1rem; }
+.sync-head p { color:var(--muted); margin-top:4px; }
+.sync-badge { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--surface); color:var(--muted); border:1px solid var(--line); flex:none; }
+.sync-badge.on { background:var(--success-bg); color:var(--success); border-color:transparent; }
+.sync-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:720px; }
+.sync-form label { display:grid; gap:4px; font-size:.82rem; color:var(--muted); }
+.sync-form input { padding:10px 12px; font-size:.95rem; }
+.sync-form .actions,.sync-form .sync-msg { grid-column:1 / -1; }
+.sync-msg { font-size:.86rem; color:var(--ink); min-height:1.2em; }
+.sync-line { font:500 .82rem var(--mono); color:var(--muted); }
+@media (max-width:625px) { .sync-form { grid-template-columns:minmax(0,1fr); } .sync-indicator { font-size:0; gap:0; } }
