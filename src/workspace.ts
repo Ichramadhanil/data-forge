@@ -27,12 +27,16 @@ type Options={
   save:()=>void;
   render:()=>void;
   passed:(id:string)=>boolean;
+  links?:Link[];
+  log?:()=>string;
+  today?:()=>string;
 };
 
 const destinations: Link[]=[
   {title:'Skill map',href:'#skills',kind:'Workspace',keywords:'disciplines roles competencies',icon:'network'},
   {title:'Coding curriculum',href:'#roadmap',kind:'Workspace',keywords:'python SQL R curriculum',icon:'code'},
   {title:'Python Starter',href:'#starter',kind:'Workspace',keywords:'beginner foundation',icon:'book'},
+  {title:'Reference library',href:'#library',kind:'Workspace',keywords:'cheat sheet syntax formula glossary calculator',icon:'library'},
   {title:'My progress',href:'#progress',kind:'Workspace',keywords:'graph mastery time',icon:'chart'},
   {title:'Retrieval review',href:'#review',kind:'Workspace',keywords:'recall spaced practice due',icon:'review'},
   {title:'Saved topics',href:'#saved',kind:'Workspace',keywords:'bookmark',icon:'bookmark'},
@@ -76,12 +80,12 @@ const theme=()=>preference??(media.matches?'dark':'light');
 function applyTheme(){
   document.documentElement.dataset.theme=theme();
   document.documentElement.style.colorScheme=theme();
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content',theme()==='dark'?'#101523':'#f7f6f2');
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content',theme()==='dark'?'#141413':'#f7f6f3');
 }
 
-export function createWorkspace({topics,esc,icon,getState,save,render,passed}:Options) {
+export function createWorkspace({topics,esc,icon,getState,save,render,passed,links=[],log=()=>'',today=()=>''}:Options) {
   const byId=new Map(topics.map(topic=>[topic.id,topic]));
-  const commandIndex=[...destinations,...topics];
+  const commandIndex=[...destinations,...links,...topics];
   const isMac = /Mac|iPad|iPhone/.test(navigator.userAgent);
   const shortcut=isMac?'⌘ K':'Ctrl K';
   applyTheme();
@@ -213,25 +217,38 @@ export function createWorkspace({topics,esc,icon,getState,save,render,passed}:Op
     const done=topics.filter(topic=>passed(topic.id)).length;
     const due=topics.filter(topic=>(state.interviews[topic.id]?.recall?.due??Infinity)<=Date.now()).length;
     const savedCount=state.bookmarks.filter(id=>byId.has(id)).length;
+    const dateLine=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
     const actions=[
-      ['network','Skill map','Explore six disciplines','#skills'],
-      ['review','Retrieval review',due+' due now','#review'],
+      ['network','Skill map','6 disciplines, 29 modules','#skills'],
+      ['review','Retrieval review',due?due+' due now':'Nothing due','#review'],
+      ['library','Reference library','Sheets, glossary, calculators','#library'],
       ['bookmark','Saved topics',savedCount+' saved','#saved'],
     ];
-    return `<div class="premium-home">
-      <section class="premium-hero">
-        <div class="premium-hero-main">
-          <div class="premium-hero-title"><span class="hero-symbol">${icon('layers',24)}</span><h1>Learning workspace</h1></div>
-          <p>Build technical depth through lessons, practice and interview-style assessments.</p>
-          <div class="resume-tile"><span class="resume-glyph">${icon(recent?'book':'compass',23)}</span><div><small>${recent?'CONTINUE LEARNING':'START HERE'}</small><strong>${esc(recent?.title??'Python fundamentals')}</strong><span>${esc(recent?.kind??'Python Starter')}</span></div><a href="${esc(resume)}" class="btn resume-action">${recent?'Resume':'Begin'} ${icon('arrow',18)}</a></div>
+    return `<div class="home">
+      <header class="home-head"><p class="home-date">${dateLine}</p><h1>Learning workspace</h1>
+        <p>Lessons, browser labs and two exams per topic for data analytics, FP&amp;A, PMO, automation and engineering work</p></header>
+      <div class="home-grid">
+        <div class="home-col">
+        <section class="home-resume" aria-labelledby="resume-title">
+          <span class="home-kicker">${recent?'Continue where you stopped':'Start here'}</span>
+          <h2 id="resume-title">${esc(recent?.title??'Python fundamentals')}</h2>
+          <p>${esc(recent?.kind??'Python Starter')}${recent?'':' · five short chapters before the core curriculum'}</p>
+          <a href="${esc(resume)}" class="btn primary">${recent?'Resume':'Begin'} ${icon('arrow',17)}</a>
+        </section>
+        ${log()}
         </div>
-        <div class="premium-hero-meter">
-          <h2>Topic mastery</h2>
-          <div class="hero-dial" role="img" aria-label="${done} of ${topics.length} topics passed" style="--mastered:${done/topics.length*100}%"><div><strong>${done}</strong><span>of ${topics.length}</span></div></div>
-          <p>Both exams passed</p><a href="#progress">View progress ${icon('arrow',16)}</a>
+        <div class="home-col">
+        <a class="home-mastery" href="#progress" aria-label="${done} of ${topics.length} topics with both exams passed. View progress">
+          <span class="home-kicker">Topic mastery</span>
+          <strong>${done}<small>/${topics.length}</small></strong>
+          <span class="mastery-track" style="--done:${done/topics.length*100}%"><i></i></span>
+          <span class="home-mastery-note">Topics with both exams passed ${icon('arrow',15)}</span>
+        </a>
+        ${today()}
+        <nav class="home-links" aria-label="Shortcuts">${actions.map(([glyph,title,sub,href])=>`<a href="${href}"><span class="home-link-icon">${icon(glyph,18)}</span><span><strong>${title}</strong><small>${sub}</small></span>${icon('chevron',16)}</a>`).join('')}
+          <button type="button" class="home-keys" data-shortcuts>${icon('keyboard',16)} Keyboard shortcuts <kbd>?</kbd></button></nav>
         </div>
-      </section>
-      <div class="premium-quick">${actions.map(([glyph,title,sub,href])=>`<a href="${href}" class="panel premium-quick-link"><span class="quick-glyph">${icon(glyph,21)}</span><div><strong>${title}</strong><small>${sub}</small></div>${icon('chevron',16)}</a>`).join('')}</div>
+      </div>
     </div>`;
   }
   function bind(){

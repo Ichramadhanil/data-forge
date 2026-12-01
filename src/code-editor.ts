@@ -15,12 +15,12 @@ export function enhanceEditor(field: HTMLTextAreaElement, language: string, chec
   field.after(host);
 
   const surface=EditorView.theme({
-    '&':{background:'#141b2b',color:'#e6edf9',fontSize:'13px'},
-    '.cm-gutters':{background:'#141b2b',color:'#8390aa',borderRight:'1px solid #29364e'},
+    '&':{background:'#171615',color:'#ece9e4',fontSize:'13px'},
+    '.cm-gutters':{background:'#171615',color:'#7a766f',borderRight:'1px solid #2a2927'},
     '.cm-scroller':{minHeight:'260px',maxHeight:'480px',overflow:'auto'},
     '.cm-content':{padding:'13px 3px'},
-    '.cm-activeLine':{backgroundColor:'#23304a'},
-    '.cm-activeLineGutter':{backgroundColor:'#23304a',color:'#d8e4fa'},
+    '.cm-activeLine':{backgroundColor:'#211f1d'},
+    '.cm-activeLineGutter':{backgroundColor:'#211f1d',color:'#d9d5cf'},
   });
 
   const view:EditorView=new EditorView({

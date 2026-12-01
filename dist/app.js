@@ -13,8 +13,11 @@ import {auditView} from './coverage-audit.js';
 import {masteryChart,focusChart} from './skill-atlas.js';
 import {icon} from '../src/icons.ts';
 import {createWorkspace} from '../src/workspace.ts';
+import {forgeLog,dailyTarget,bindForgeLog,installShortcuts,enhanceReading,logActivity,pips} from '../src/studio.ts';
+import {createReferenceLibrary} from './reference-library.js';
 import '@fontsource-variable/manrope';
-import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/jetbrains-mono';
 import {sqlTransfer} from './sql-transfer.js';
 import {pythonPracticeCheck} from './python-transfer.js';
 import {rTransfer} from './r-transfer.js';
@@ -61,9 +64,11 @@ const learningTopics=[
   ...modules.map(unit=>({id:unit.id,title:unit.title,href:`#skill/${unit.id}/learn`,kind:'Technical module',keywords:unit.skills.join(' ')})),
   ...allChapters.map(chapter=>({id:chapter.id,title:chapter.title,href:`#chapter/${chapter.id}/material`,kind:'Coding chapter',keywords:`${displayLabel(chapter.track)} ${chapter.summary}`})),
 ];
+const library=createReferenceLibrary({esc,icon,toast:text=>toast(text)});
 const workspace=createWorkspace({topics:learningTopics,esc,icon,getState:()=>state,save,render,
-  passed:id=>interviewStatus(state,topicMap.get(id)).passed,
+  passed:id=>interviewStatus(state,topicMap.get(id)).passed,links:library.topics,log:()=>forgeLog(state,esc),today:()=>dailyTarget(state),
 });
+installShortcuts(icon);
 let destroyEditor=null;
 
 const interviews = createInterviewUI({esc,icon,badge,save,render,toast,download,topics:[...allChapters,...modules]});
@@ -75,13 +80,13 @@ function nav() {
   const current = route[0]==='chapter' ? (isStarter(currentChapter())?'starter':'roadmap')
     : ['skill','track'].includes(route[0])?'skills':route[0]||'home';
   const groups = [
-    ['Workspace',[['home','grid','Overview'],['skills','network','Skill map'],['roadmap','map','Coding curriculum'],['starter','book','Python Starter'],['practice','code','Practice library']]],
+    ['Workspace',[['home','grid','Overview'],['skills','network','Skill map'],['roadmap','map','Coding curriculum'],['starter','book','Python Starter'],['practice','code','Practice library'],['library','library','Reference library']]],
     ['Progress',[['projects','folder','Portfolio'],['progress','chart','My progress'],['review','review','Retrieval review'],['saved','bookmark','Saved topics'],['audit','target','CV coverage']]],
   ];
   const link=([id,ic,label])=>`<a href="#${id}" class="nav-link ${current===id?'active':''}" ${current===id?'aria-current="page"':''}>${icon(ic)}<span>${label}</span></a>`;
   const links=groups.map(([title,entries])=>`<div class="nav-group"><span class="workspace-label">${title}</span>${entries.map(link).join('')}</div>`).join('');
   const backups=link(['settings','settings','Progress & backups']);
-  return `<aside class="sidebar"><a class="brand" href="#home"><span class="brand-mark">${icon('layers',20)}</span><span>data<span class="brand-light">forge</span><small>TECHNICAL TRAINING</small></span></a>
+  return `<aside class="sidebar"><a class="brand" href="#home"><span class="brand-mark">${icon('layers',20)}</span><span>data<span class="brand-light">forge</span><small>Technical training</small></span></a>
     <nav class="desktop-navigation" aria-label="Main navigation">${links}</nav>
     <details class="mobile-navigation"><summary>${icon('list',17)} Menu</summary><nav aria-label="Main navigation">${links}<div class="mobile-settings">${backups}</div></nav></details>
     <div class="sidebar-bottom">${backups}</div></aside>`;
@@ -92,17 +97,20 @@ function render() {
   destroyEditor=null;
   route = location.hash.slice(1).split('/');
   workspace.remember(route);
-  const titles = {home:'Overview',saved:'Saved topics',skills:'Skill map',track:'Skill areas',skill:'Module',starter:'Python Starter',roadmap:'Coding curriculum',practice:'Practice library',projects:'Portfolio',progress:'My progress',guide:'Study guide',settings:'Progress & backups',chapter:'Coding chapter',audit:'CV coverage',review:'Retrieval review',interview:'Assessments'};
-  const views = {saved:()=>workspace.savedView(),starter:starterView,roadmap,chapter:chapterView,practice:practice.view,projects:projectView,progress:progressView,guide,settings,audit:()=>auditView(esc),review:()=>interviews.view(route,state),interview:()=>interviews.view(route,state)};
+  const titles = {home:'Overview',saved:'Saved topics',skills:'Skill map',track:'Skill areas',skill:'Module',starter:'Python Starter',roadmap:'Coding curriculum',practice:'Practice library',projects:'Portfolio',progress:'My progress',guide:'Study guide',settings:'Progress & backups',chapter:'Coding chapter',library:'Reference library',audit:'CV coverage',review:'Retrieval review',interview:'Assessments'};
+  const views = {saved:()=>workspace.savedView(),starter:starterView,roadmap,chapter:chapterView,practice:practice.view,projects:projectView,progress:progressView,guide,settings,library:()=>library.view(route),audit:()=>auditView(esc),review:()=>interviews.view(route,state),interview:()=>interviews.view(route,state)};
   const main = Object.hasOwn(views,route[0]) ? views[route[0]]() : forge.view(route,state);
   const routeChanged=previousLocation!==location.hash;
   previousLocation=location.hash;
-  $('#app').innerHTML = `${nav()}<div class="workspace"><header class="topbar"><div class="topbar-inner"><div class="breadcrumbs"><span class="breadcrumb-root">Workspace</span><span aria-hidden="true">/</span> <strong>${titles[route[0]]||'Overview'}</strong></div><div class="top-actions">${workspace.toolbar()}<span class="local-indicator"><span></span> Saved in this browser</span><button class="timer-btn" id="timer-toggle" aria-label="Start or pause focus timer">${icon('clock',16)} <span id="focus-time">${formatTime(clockSeconds)}</span> <span id="focus-label">${timerRunning?'Pause':'Focus'}</span></button></div></div></header><main id="main" tabindex="-1"${routeChanged?' class="page-enter"':''}>${storageError?`<p class="notice danger">${esc(storageError)}</p>`:''}${main}</main><footer><span>DATA FORGE</span><span>Self-paced technical training</span></footer></div>`;
+  $('#app').innerHTML = `${nav()}<div class="workspace"><header class="topbar"><div id="reading-progress" class="reading-progress" hidden></div><div class="topbar-inner"><div class="breadcrumbs"><span class="breadcrumb-root">Workspace</span><span aria-hidden="true">/</span> <strong>${titles[route[0]]||'Overview'}</strong></div><div class="top-actions">${workspace.toolbar()}<span class="local-indicator"><span></span> Saved in this browser</span><button class="timer-btn" id="timer-toggle" aria-label="Start or pause focus timer">${icon('clock',16)} <span id="focus-time">${formatTime(clockSeconds)}</span> <span id="focus-label">${timerRunning?'Pause':'Focus'}</span></button></div></div></header><main id="main" tabindex="-1"${routeChanged?' class="page-enter"':''}>${storageError?`<p class="notice danger">${esc(storageError)}</p>`:''}${main}</main><footer><span>Data Forge</span><span>Press <kbd>?</kbd> for keyboard shortcuts</span></footer></div>`;
   bind();
   practice.bind();
   forge.bind(route,state);
   interviews.bind(route,state);
   workspace.bind();
+  library.bind();
+  bindForgeLog(render);
+  enhanceReading(icon,toast);
   const field=$('#code-editor');
   if(field){
     const language=currentLab().language;
@@ -165,7 +173,7 @@ function roadmap() {
         return `<li><a href="#${chapter?'chapter/'+chapter.id+'/material':'projects/'+item.id}" class="roadmap-item ${complete?'complete':''} ${chapter?'':'project-item'}">
           <span class="road-number ${complete?'done':''}">${complete?icon('check'):chapter?String(chapter.order).padStart(2,'0'):icon('folder')}</span>
           <div class="road-text"><div class="road-meta">${chapter?badge(displayLabel(chapter.level)):badge('Portfolio project','orange')}${status?badge(status,complete?'green':'outline'):''}</div><h3>${esc(chapter?chapter.title:project.title)}</h3><p>${esc(chapter?chapter.summary:project.subtitle)}</p></div>
-          <span class="road-arrow">${icon('arrow',18)}</span>
+          <span class="road-end">${chapter?(r=>pips(r.knowledge!==null&&r.knowledge>=80,r.work.passed))(interviewStatus(state,chapter)):''}<span class="road-arrow">${icon('arrow',18)}</span></span>
         </a></li>`;
       }).join('')}</ul>
     </section>
@@ -192,18 +200,18 @@ function starterView() {
   const resume = firstUnpassed ?? chapters[0];
   const tab = firstUnpassed ? nextStudyTab(resume) : 'material';
   const buttonLabel = !firstUnpassed ? 'Open Chapter 1' : hasStarted ? 'Continue Python Starter' : 'Start with your first Python line';
-  return `${pageHead('START HERE','Python Starter','Five short chapters that prepare you for the first data analysis case. Work at your own pace, then begin the coding curriculum.')}
+  return `${pageHead('Start here','Python Starter','Five short chapters that prepare you for the first data analysis case. Work at your own pace, then begin the coding curriculum.')}
     <section class="panel starter-intro">
       <div><h2>Learn one idea at a time</h2><p>Read the example, predict what it prints, and try a similar task in Practice. Select <strong>Run</strong> to see the output and <strong>Check answer</strong> for feedback. Each checkpoint uses the same techniques as its lessons.</p>
       <div class="actions"><a class="btn primary" href="#chapter/${resume.id}/${tab}">${buttonLabel} ${icon('arrow',16)}</a><a class="btn secondary" href="#roadmap">View core path</a></div></div>
-      <div class="starter-code"><span>YOUR FIRST OUTPUT</span><pre><code>print(2 + 3)
+      <div class="starter-code"><span>Your first output</span><pre><code>print(2 + 3)
 # Output: 5</code></pre></div>
     </section>
     <div class="roadmap-list" aria-label="Starter chapters">${starterChapters.map((chapter, index) => {
       const passed = isPassed(state, chapter.id);
       return `<a href="#chapter/${chapter.id}/material" class="roadmap-item ${passed?'complete':''}">
         <span class="road-number ${passed?'done':''}">${passed?icon('check'):index+1}</span>
-        <div class="road-text"><div class="road-meta">STARTER ${index+1} · 3 LESSONS + PRACTICE</div><h3>${esc(chapter.title)}</h3><p>${esc(chapter.summary)}</p></div>
+        <div class="road-text"><div class="road-meta">Starter ${index+1} · 3 lessons + practice</div><h3>${esc(chapter.title)}</h3><p>${esc(chapter.summary)}</p></div>
         <div class="road-end"><strong>${passed?'Passed':'Open chapter'}</strong><small>${icon('arrow',17)}</small></div>
       </a>`;
     }).join('')}</div>`;
@@ -218,8 +226,8 @@ function chapterView() {
   const tab = route[2] || 'material';
   const read = chapter.lessons.filter((_, index) => state.read[chapter.id + '-' + index]).length;
   const labPasses = chapter.labs.filter(lab => state.labs[lab.id]?.passed).length;
-  const subtitle = starter ? 'PYTHON STARTER · ' + (starterIndex(chapter) + 1) + ' / ' + starterChapters.length
-    : 'CHAPTER ' + String(chapter.order).padStart(2, '0');
+  const subtitle = starter ? 'Python Starter · ' + (starterIndex(chapter) + 1) + ' / ' + starterChapters.length
+    : 'Chapter ' + String(chapter.order).padStart(2, '0');
   const sections = [['material','Lessons',read+'/'+chapter.lessons.length],['labs','Practice',labPasses+'/'+chapter.labs.length],
     ['exam','Assessments','2'],['notes','Notes','↗']];
   const passed = interviewStatus(state,chapter).passed;
@@ -261,12 +269,12 @@ function materialView(c) {
   }).join('');
   return `<div class="lesson-layout">
     <aside class="lesson-side"><nav class="panel sticky lesson-menu" aria-label="Lesson list">
-      <div class="eyebrow">3 LESSONS IN THIS CHAPTER</div>
+      <div class="eyebrow">3 lessons in this chapter</div>
       ${c.lessons.map((l,i) => `<a href="${link(i)}" ${i === index ? 'aria-current="step"' : ''}><span>${state.read[c.id+'-'+i] ? '✓' : i+1}</span> ${esc(l.title)}</a>`).join('')}
       <details><summary>Chapter objectives & references</summary><ul>${c.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>${c.resources.map(r => `<a class="resource-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} ↗</a>`).join('')}</details>
     </nav></aside>
     <article class="lesson-main panel">
-      <div class="eyebrow">LESSON ${index + 1} / ${c.lessons.length}</div>
+      <div class="eyebrow">Lesson ${index + 1} of ${c.lessons.length}</div>
       <h2>${esc(lesson.title)}</h2>
       ${c.id==='b01'&&index===0?`<div class="lesson-links"><strong>Follow along</strong><a href="#chapter/b01/labs/1">Open the Python editor →</a><span>Type the example below and select Run. Check answer is for the lab task after Lesson 2.</span></div>`:''}
       <div class="prose">${lesson.body}</div>
@@ -278,7 +286,7 @@ function materialView(c) {
     </article>
   </div>`;
 }
-function editor(l,exam=false){const code=exam?state.exams[l.chapterId]?.active?.code:state.code[l.id];return `<div class="code-workspace"><div class="editor-header"><span><span class="chip-dot"></span> ${esc(l.language==='sql'?'query.sql':l.language==='r'?'analysis.R':'solution.py')}</span><span>${esc(l.language.toUpperCase())} · browser runtime</span></div><label class="sr-only" for="code-editor">Code editor ${esc(l.language)}</label><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-lab="${l.id}" data-exam="${exam}" aria-label="Code editor">${esc(code??l.starter)}</textarea><div class="editor-toolbar"><button class="btn primary" id="run-code" ${busy?'disabled':''}>${icon('play',15)} Run</button><button class="btn dark" id="check-code" ${busy?'disabled':''}>${icon('check',16)} Check answer</button>${l.language==='sql'&&!exam?'<button class="btn plain" id="inspect-plan">Inspect plan</button>':''}<button class="btn plain" id="stop-code" ${busy?'':'disabled'}>Stop</button><button class="btn plain" id="reset-code">Reset code</button></div><div class="output-header"><span>OUTPUT & TEST RESULTS</span><span id="runtime-status">Runtime loads on demand</span></div><pre id="code-output" class="output" role="status" aria-live="polite">Write code and run it. Use Check answer to grade your work.</pre><div id="query-table"></div></div><p class="runtime-note">Tab: indent · Shift+Tab: previous control · Escape: exit editor · Ctrl+Enter: check answer.<br>Code runs in your browser using Pyodide, SQLite, or WebR. Internet access is needed to load the runtime and packages. Each run starts in a fresh session.</p>`;}
+function editor(l,exam=false){const code=exam?state.exams[l.chapterId]?.active?.code:state.code[l.id];return `<div class="code-workspace"><div class="editor-header"><span><span class="chip-dot"></span> ${esc(l.language==='sql'?'query.sql':l.language==='r'?'analysis.R':'solution.py')}</span><span>${esc(l.language.toUpperCase())} · browser runtime</span></div><label class="sr-only" for="code-editor">Code editor ${esc(l.language)}</label><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-lab="${l.id}" data-exam="${exam}" aria-label="Code editor">${esc(code??l.starter)}</textarea><div class="editor-toolbar"><button class="btn primary" id="run-code" ${busy?'disabled':''}>${icon('play',15)} Run</button><button class="btn dark" id="check-code" ${busy?'disabled':''}>${icon('check',16)} Check answer</button>${l.language==='sql'&&!exam?'<button class="btn plain" id="inspect-plan">Inspect plan</button>':''}<button class="btn plain" id="stop-code" ${busy?'':'disabled'}>Stop</button><button class="btn plain" id="reset-code">Reset code</button></div><div class="output-header"><span>Output and test results</span><span id="runtime-status">Runtime loads on demand</span></div><pre id="code-output" class="output" role="status" aria-live="polite">Write code and run it. Use Check answer to grade your work.</pre><div id="query-table"></div></div><p class="runtime-note">Tab: indent · Shift+Tab: previous control · Escape: exit editor · Ctrl+Enter: check answer.<br>Code runs in your browser using Pyodide, SQLite, or WebR. Internet access is needed to load the runtime and packages. Each run starts in a fresh session.</p>`;}
 function labFollowUp(chapter,index){
  const lab=chapter.labs[index],record=state.labs[lab.id];
  if(!record?.passed)return '<p>Use Check answer after you compare the output with your prediction.</p>';
@@ -335,7 +343,7 @@ function examView(c) {
   <button id="start-coding-skills" class="btn primary interview-fit">${entry.codingPassedAt?'Retake skills exam':'Start skills exam'}</button>${examCoverage(c)}</section>`;
  const verified=examCodeVerified(c,ex.active);
  return `<section class="panel exam-challenge"><a href="#chapter/${c.id}/exam" class="back-link">← Both exams</a>
-   <div class="eyebrow">TECHNICAL SKILLS EXAM</div><h2>${esc(challenge.title)}</h2><div class="prose">${challenge.prompt}</div>
+   <div class="eyebrow">Technical skills exam</div><h2>${esc(challenge.title)}</h2><div class="prose">${challenge.prompt}</div>
    <details><summary>Dataset and setup</summary><pre>${esc(challenge.setup||'No additional setup.')}</pre></details>
    <p class="muted">Before submitting, trace a boundary input and be ready to explain which test catches the most likely failure.</p>
    ${editor(challenge,true)}
@@ -359,14 +367,14 @@ function afterChapter(chapter) {
   return {url, label:'Continue learning'};
 }
 function projectScore(id){const p=state.projects[id];return p?.ratings?.length===5?Math.round(p.ratings.reduce((a,b)=>a+(Number(b)||0),0)/20*100):0;}
-function projectView(){const p=projects.find(p=>p.id===route[1]);if(!p)return `${pageHead('BUILD SOMETHING THAT MATTERS','Portfolio projects','Four projects that turn a business brief into reproducible work.')}<div class="project-grid">${projects.map((p,i)=>`<a class="project-card" href="#projects/${p.id}"><div class="project-art art-${i}"><span>${['SELECT → INSIGHT','RAW → READY','A / B → EVIDENCE','MODEL → IMPACT'][i]}</span><div class="project-art-bars">${[30,55,45,75,65].map(h=>`<i style="height:${h}%"></i>`).join('')}</div><b>0${i+1}</b></div><div class="project-card-body"><div class="eyebrow">${p.tag}</div><h2>${p.title}</h2><p>${p.subtitle}</p><div class="row-between"><span>${projectScore(p.id)?'Self-assessed score: '+projectScore(p.id)+'/100':'Brief, dataset & rubric'}</span>${icon('arrow')}</div></div></a>`).join('')}</div><div class="honest-note">${icon('book')}<p><strong>Projects use a self-assessment rubric.</strong> Ask a mentor or peer to review your code, analysis, and conclusions.</p></div>`;
+function projectView(){const p=projects.find(p=>p.id===route[1]);if(!p)return `${pageHead('Portfolio projects','Portfolio projects','Four projects that turn a business brief into reproducible work.')}<div class="project-grid">${projects.map((p,i)=>`<a class="project-card" href="#projects/${p.id}"><div class="project-art art-${i}"><span>${['SELECT → INSIGHT','RAW → READY','A / B → EVIDENCE','MODEL → IMPACT'][i]}</span><div class="project-art-bars">${[30,55,45,75,65].map(h=>`<i style="height:${h}%"></i>`).join('')}</div><b>0${i+1}</b></div><div class="project-card-body"><div class="eyebrow">${p.tag}</div><h2>${p.title}</h2><p>${p.subtitle}</p><div class="row-between"><span>${projectScore(p.id)?'Self-assessed score: '+projectScore(p.id)+'/100':'Brief, dataset & rubric'}</span>${icon('arrow')}</div></div></a>`).join('')}</div><div class="honest-note">${icon('book')}<p><strong>Projects use a self-assessment rubric.</strong> Ask a mentor or peer to review your code, analysis, and conclusions.</p></div>`;
  const current=state.projects[p.id]||{ratings:[0,0,0,0,0]};return `<a class="back-link" href="#projects">← All projects</a>${pageHead(`PROJECT ${p.id.slice(1)}`,esc(p.title),esc(p.subtitle),badge(p.tag,'green'))}<div class="project-detail"><article><section class="panel"><h2>Brief</h2><p>${p.brief}</p><div class="lesson-links"><strong>Skills to review before this project</strong>${p.preparation.map(id => {
     const chapter = chapters.find(item => item.id === id);
     return `<a href="#chapter/${id}/material">Chapter ${chapter.order}: ${esc(chapter.title)}</a>`;
-  }).join('')}</div><h3>Questions to answer</h3><ol class="spaced">${p.questions.map(q=>`<li>${q}</li>`).join('')}</ol><h3>Deliverables</h3><ul class="spaced">${p.deliverables.map(q=>`<li>${q}</li>`).join('')}</ul><h3>Project plan</h3>${p.steps.map(q=>`<p>${q}</p>`).join('')}</section><section class="panel"><h2>Self-assessment rubric</h2><p>Score 0 for missing, 1 for major issues, 2 for partly correct, 3 for correct and clear, and 4 for correct, tested, and reproducible. Aim for at least 80/100 after completing the deliverables.</p>${p.rubric.map((r,i)=>`<label class="rubric-row">${esc(r)}<select data-rating="${i}" aria-label="Score ${esc(r)}">${[0,1,2,3,4].map(v=>`<option value="${v}" ${Number(current.ratings?.[i])===v?'selected':''}>${v} / 4</option>`).join('')}</select></label>`).join('')}<div class="rubric-score">Rubric score <strong id="rubric-score">${projectScore(p.id)}/100</strong><span>Self-assessment</span></div><label class="field-label">Deliverable or repository URL<input id="project-url" type="url" placeholder="https://github.com/…" value="${esc(current.url||'')}"></label><label class="field-label">Decision memo & reviewer notes<textarea id="project-memo" rows="6" placeholder="Decision, evidence, limitations, and reviewer feedback…">${esc(current.memo||'')}</textarea></label><button class="btn primary" id="export-project">${icon('download',16)} Export submission</button></section></article><aside><section class="panel sticky"><div class="eyebrow">PROJECT TOOLKIT</div><h3>Project data</h3><p>Synthetic data generated with seed 42. For order projects, values are in USD. Each order row covers one order in one category. Net sales on paid orders equal quantity × unit_price × (1 − discount). Cost equals quantity × unit_cost.</p>${p.files.map(f=>`<button class="download-file" data-dataset="${f}">${icon('download',17)} ${f}<span>CSV</span></button>`).join('')}<button class="download-file" id="download-sql">${icon('download',17)} dataset.sql<span>SQL</span></button><button class="download-file" id="project-starter">${icon('code',17)} starter.${p.ext}<span>CODE</span></button><button class="download-file" id="project-brief">${icon('book',17)} project-brief.md<span>MD</span></button><div class="divider"></div><p class="muted">Project datasets differ from lab fixtures. Use VS Code, Jupyter, RStudio, or a BI tool. Download the starter and save a link to your finished work here.</p><a class="resource-link" href="#guide">Environment & dashboard guide →</a></section></aside></div>`;}
-function progressView(){const count=chapters.filter(c=>interviewStatus(state,c).passed).length,code=chapters.flatMap(c=>c.labs).filter(l=>state.labs[l.id]?.passed).length,seconds=state.sessions.reduce((a,s)=>a+s.seconds,0),attempts=allChapters.flatMap(c=>(state.exams[c.id]?.attempts||[]).map(a=>({...a,c}))).sort((a,b)=>b.at-a.at);return `${pageHead('EVIDENCE OVER INTENTION','Review your progress','Track both exam results, retrieval practice and portfolio work.')}<div class="atlas-progress-grid">${masteryChart(state,esc,icon)}<div id="atlas-focus-chart">${focusChart(state,esc)}</div></div>${forge.progress(state)}<div class="stats-grid">${[[`${count}/24`,'Coding chapters with both passes'],[`${code}/${chapters.reduce((total,c)=>total+c.labs.length,0)}`,'Labs passed'],[`${(seconds/3600).toFixed(1)}h`,'Focus time recorded'],[`${projects.filter(p=>projectScore(p.id)>=80).length}/4`,'Project rubric ≥80']].map(([n,l])=>`<div class="stat-card"><span>${l}</span><strong>${n}</strong></div>`).join('')}</div><div class="dashboard-grid"><section class="panel"><h2>Coding chapter progress</h2>${[...new Set(chapters.map(c=>c.track))].map(t=>{const all=chapters.filter(c=>c.track===t),n=all.filter(c=>isPassed(state,c.id)).length;return `<div class="skill-row"><div class="row-between"><strong>${esc(displayLabel(t))}</strong><span>${n}/${all.length} chapters</span></div><div class="progress-bar"><span style="width:${n/all.length*100}%"></span></div></div>`;}).join('')}<p class="muted">The bars show chapter passes in this course.</p></section><section class="panel"><h2>Revisit what you learned</h2><p><a href="#review">Open the adaptive retrieval queue.</a> Revisit coding labs after 1, 3, 7 and 14 days. Explain the approach from memory, then change one assumption and solve again.</p>${chapters.filter(c=>isPassed(state,c.id)).map(c=>{const since=Math.floor((Date.now()-(state.exams[c.id]?.lastPassedAt||Date.now()))/86400000),last=state.review.filter(r=>r.id===c.id).at(-1),due=[1,3,7,14].some(d=>since>=d&&(!last||last.at<(state.exams[c.id]?.lastPassedAt||0)+d*86400000));return `<div class="review-due"><a href="#chapter/${c.id}/labs">${esc(c.title)}</a><button class="btn small ${due?'primary':'secondary'}" data-review="${c.id}">${due?'Review now':'Log review'}</button></div>`;}).join('')||'<div class="empty-small">Your first review appears after you pass a chapter.</div>'}<div class="divider"></div><h3>Portfolio readiness</h3><p>Aim to pass both exams in each core chapter, complete four projects, explain your tradeoffs, and get at least one external review. Then apply those skills to new data.</p></section></div><section class="panel"><h2>Earlier combined exam history</h2>${attempts.length?`<div class="table-scroll"><table><thead><tr><th>Chapter</th><th>Date</th><th>Score</th><th>Code</th><th>Version</th><th>Result</th></tr></thead><tbody>${attempts.slice(0,60).map(a=>`<tr><td>${esc(chapterLabel(a.c))} · ${esc(a.c.title)}</td><td>${new Date(a.at).toLocaleString('en-US')}</td><td>${a.score}/100</td><td>${a.codePassed?'Passed':'Failed'}</td><td>${a.revision ?? 1}</td><td>${badge(a.passed?'Passed':'Retry',a.passed?'green':'orange')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No earlier combined attempts. New assessment results appear by topic.</p>'}</section>`;}
+  }).join('')}</div><h3>Questions to answer</h3><ol class="spaced">${p.questions.map(q=>`<li>${q}</li>`).join('')}</ol><h3>Deliverables</h3><ul class="spaced">${p.deliverables.map(q=>`<li>${q}</li>`).join('')}</ul><h3>Project plan</h3>${p.steps.map(q=>`<p>${q}</p>`).join('')}</section><section class="panel"><h2>Self-assessment rubric</h2><p>Score 0 for missing, 1 for major issues, 2 for partly correct, 3 for correct and clear, and 4 for correct, tested, and reproducible. Aim for at least 80/100 after completing the deliverables.</p>${p.rubric.map((r,i)=>`<label class="rubric-row">${esc(r)}<select data-rating="${i}" aria-label="Score ${esc(r)}">${[0,1,2,3,4].map(v=>`<option value="${v}" ${Number(current.ratings?.[i])===v?'selected':''}>${v} / 4</option>`).join('')}</select></label>`).join('')}<div class="rubric-score">Rubric score <strong id="rubric-score">${projectScore(p.id)}/100</strong><span>Self-assessment</span></div><label class="field-label">Deliverable or repository URL<input id="project-url" type="url" placeholder="https://github.com/…" value="${esc(current.url||'')}"></label><label class="field-label">Decision memo & reviewer notes<textarea id="project-memo" rows="6" placeholder="Decision, evidence, limitations, and reviewer feedback…">${esc(current.memo||'')}</textarea></label><button class="btn primary" id="export-project">${icon('download',16)} Export submission</button></section></article><aside><section class="panel sticky"><div class="eyebrow">Project toolkit</div><h3>Project data</h3><p>Synthetic data generated with seed 42. For order projects, values are in USD. Each order row covers one order in one category. Net sales on paid orders equal quantity × unit_price × (1 − discount). Cost equals quantity × unit_cost.</p>${p.files.map(f=>`<button class="download-file" data-dataset="${f}">${icon('download',17)} ${f}<span>CSV</span></button>`).join('')}<button class="download-file" id="download-sql">${icon('download',17)} dataset.sql<span>SQL</span></button><button class="download-file" id="project-starter">${icon('code',17)} starter.${p.ext}<span>CODE</span></button><button class="download-file" id="project-brief">${icon('book',17)} project-brief.md<span>MD</span></button><div class="divider"></div><p class="muted">Project datasets differ from lab fixtures. Use VS Code, Jupyter, RStudio, or a BI tool. Download the starter and save a link to your finished work here.</p><a class="resource-link" href="#guide">Environment & dashboard guide →</a></section></aside></div>`;}
+function progressView(){const count=chapters.filter(c=>interviewStatus(state,c).passed).length,code=chapters.flatMap(c=>c.labs).filter(l=>state.labs[l.id]?.passed).length,seconds=state.sessions.reduce((a,s)=>a+s.seconds,0),attempts=allChapters.flatMap(c=>(state.exams[c.id]?.attempts||[]).map(a=>({...a,c}))).sort((a,b)=>b.at-a.at);return `${pageHead('Evidence over intention','Review your progress','Track both exam results, retrieval practice and portfolio work.')}<div class="progress-log">${forgeLog(state,esc)}</div><div class="atlas-progress-grid">${masteryChart(state,esc,icon)}<div id="atlas-focus-chart">${focusChart(state,esc)}</div></div>${forge.progress(state)}<div class="stats-grid">${[[`${count}/24`,'Coding chapters with both passes'],[`${code}/${chapters.reduce((total,c)=>total+c.labs.length,0)}`,'Labs passed'],[`${(seconds/3600).toFixed(1)}h`,'Focus time recorded'],[`${projects.filter(p=>projectScore(p.id)>=80).length}/4`,'Project rubric ≥80']].map(([n,l])=>`<div class="stat-card"><span>${l}</span><strong>${n}</strong></div>`).join('')}</div><div class="dashboard-grid"><section class="panel"><h2>Coding chapter progress</h2>${[...new Set(chapters.map(c=>c.track))].map(t=>{const all=chapters.filter(c=>c.track===t),n=all.filter(c=>isPassed(state,c.id)).length;return `<div class="skill-row"><div class="row-between"><strong>${esc(displayLabel(t))}</strong><span>${n}/${all.length} chapters</span></div><div class="progress-bar"><span style="width:${n/all.length*100}%"></span></div></div>`;}).join('')}<p class="muted">The bars show chapter passes in this course.</p></section><section class="panel"><h2>Revisit what you learned</h2><p><a href="#review">Open the adaptive retrieval queue.</a> Revisit coding labs after 1, 3, 7 and 14 days. Explain the approach from memory, then change one assumption and solve again.</p>${chapters.filter(c=>isPassed(state,c.id)).map(c=>{const since=Math.floor((Date.now()-(state.exams[c.id]?.lastPassedAt||Date.now()))/86400000),last=state.review.filter(r=>r.id===c.id).at(-1),due=[1,3,7,14].some(d=>since>=d&&(!last||last.at<(state.exams[c.id]?.lastPassedAt||0)+d*86400000));return `<div class="review-due"><a href="#chapter/${c.id}/labs">${esc(c.title)}</a><button class="btn small ${due?'primary':'secondary'}" data-review="${c.id}">${due?'Review now':'Log review'}</button></div>`;}).join('')||'<div class="empty-small">Your first review appears after you pass a chapter.</div>'}<div class="divider"></div><h3>Portfolio readiness</h3><p>Aim to pass both exams in each core chapter, complete four projects, explain your tradeoffs, and get at least one external review. Then apply those skills to new data.</p></section></div><section class="panel"><h2>Earlier combined exam history</h2>${attempts.length?`<div class="table-scroll"><table><thead><tr><th>Chapter</th><th>Date</th><th>Score</th><th>Code</th><th>Version</th><th>Result</th></tr></thead><tbody>${attempts.slice(0,60).map(a=>`<tr><td>${esc(chapterLabel(a.c))} · ${esc(a.c.title)}</td><td>${new Date(a.at).toLocaleString('en-US')}</td><td>${a.score}/100</td><td>${a.codePassed?'Passed':'Failed'}</td><td>${a.revision ?? 1}</td><td>${badge(a.passed?'Passed':'Retry',a.passed?'green':'orange')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No earlier combined attempts. New assessment results appear by topic.</p>'}</section>`;}
 function settings(){
-  return `${pageHead('YOUR LEARNING, YOUR DATA','Manage your progress','Progress is saved on this browser and device. Export a backup regularly.')}
+  return `${pageHead('Your learning, your data','Manage your progress','Progress is saved on this browser and device. Export a backup regularly.')}
     <div class="settings-grid">
       <section class="panel"><h2>Export & import progress</h2>
         <p>The JSON backup includes both exam results, review history, artifact evidence, coding work and portfolio rubrics. Import it if you switch browsers, change the site address, or clear browser data.</p>
@@ -384,7 +392,7 @@ function settings(){
 }
 
 function guide() {
-  return `${pageHead('STUDY GUIDE','Build skills you can reuse','Work through the same cycle in each chapter: study a worked example, practice it, then apply it to a new case.')}
+  return `${pageHead('Study guide','Build skills you can reuse','Work through the same cycle in each chapter: study a worked example, practice it, then apply it to a new case.')}
   <div class="guide-layout">
     <article class="panel prose">
       <h2>Choose a technical track</h2><p>Use the <a href="#skills">skill map</a> to follow a role path or find a specific skill. Each module moves from a worked example to a drill, an artifact and a new assessment case. Pass both the knowledge and technical skills exams. Use Retrieval review to revisit missed methods. Workbenches that use desktop tools have a self-review checklist and starter files.</p><h2>Build coding fluency</h2>
@@ -427,7 +435,7 @@ function currentLab(){
 function setProjectField(field,value){const p=projects.find(p=>p.id===route[1]);state.projects[p.id]||={ratings:[0,0,0,0,0]};state.projects[p.id][field]=value;save();}
 function bind(){
  $('#timer-toggle')?.addEventListener('click',()=>{timerRunning=!timerRunning;$('#focus-label').textContent=timerRunning?'Pause':'Focus';});
- $$('.read-btn').forEach(b=>b.addEventListener('click',()=>{const c=currentChapter();state.read[`${c.id}-${b.dataset.lesson}`]=true;save();b.classList.replace('primary','secondary');b.setAttribute('aria-pressed','true');b.innerHTML=icon('check',16)+' Marked complete';const tab = $('.tabs a.selected span');
+ $$('.read-btn').forEach(b=>b.addEventListener('click',()=>{const c=currentChapter();if(!state.read[`${c.id}-${b.dataset.lesson}`])logActivity(state);state.read[`${c.id}-${b.dataset.lesson}`]=true;save();b.classList.replace('primary','secondary');b.setAttribute('aria-pressed','true');b.innerHTML=icon('check',16)+' Marked complete';const tab = $('.tabs a.selected span');
    if (tab) tab.textContent = c.lessons.filter((_,i) => state.read[c.id+'-'+i]).length + '/3';
    const marker = $('.lesson-menu a[aria-current] span');
    if (marker) marker.textContent = '✓';

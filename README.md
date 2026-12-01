@@ -36,6 +36,12 @@ Run `npm run check` to check curriculum structure, lesson alignment, grading, ba
 
 ## Workspace tools
 
+The **Overview** shows a Forge log: a six-month heatmap of study actions (lessons finished, labs passed, exams taken, reviews and focus sessions), the current streak and an adjustable daily target. The log is calculated from saved progress, so it travels with JSON backups.
+
+The **Reference library** (`#library`) holds nine quick-reference sheets (Python, pandas, SQL, Excel and Power Query, DAX, R, statistics, FP&A and cost engineering, Git and pytest), a 60-term glossary and three live calculators for earned value, investment cases and break-even. Every code sample in lessons and sheets has a copy button.
+
+Press **?** for keyboard shortcuts. **G** then a letter jumps between pages: **O** overview, **S** skill map, **C** curriculum, **P** practice, **L** reference library, **R** retrieval review, **M** my progress. **T** starts or pauses the focus timer.
+
 Use **Ctrl+K** or **⌘K** to search for a topic, term, or workspace page. Save a topic to create a reading list. The overview resumes your last study location and tracks topics where both exams have passed. In the CodeMirror editor, **Ctrl+Enter** or **⌘Enter** checks your answer and **Escape** moves focus to the Run button.
 
 Saved work belongs to this browser and site address. To move from another deployment or browser, export a JSON backup through **Progress & backups** there and import it on the new site. Imports recognize original Data Forge v1 exports and preserve exam history, archived drafts, and portfolio work.

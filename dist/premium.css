@@ -1,7 +1,7 @@
 :root {
   --canvas:#f6f6f2; --paper:#fff; --surface:#f4f4f7; --ink:#1c2233; --muted:#546076;
-  --line:#dfe2ea; --nav:#111929; --nav-muted:#9eabc2; --accent:#38499e; --accent-dark:#293a86;
-  --soft:#edf0ff; --mint:#f7d288; --success:#1a694d; --success-bg:#e7f4ec;
+  --line:#dfe2ea; --nav:#111929; --nav-muted:#9eabc2; --accent:var(--ember); --accent-dark:var(--ember);
+  --soft:var(--surface); --mint:#f7d288; --success:#1a694d; --success-bg:#e7f4ec;
   --shadow:0 1px 2px #1c26370b,0 7px 18px #24314d08;
   --radius:16px; --panel-tint:#f7f8fc; --field:#fff; --field-line:#c6cede;
   --workspace-max:1280px; --gutter:clamp(16px,3vw,40px); --rail-width:222px;
@@ -63,7 +63,7 @@ details,.panel,.page-head,.chapter-head,.practice-row,.curriculum-tracks,.roadma
 .page-head p,.chapter-head p { text-wrap:pretty; }
 .btn { font-weight:750; border-radius:9px; }
 .btn.secondary,.btn.plain { background:var(--paper); color:var(--accent-dark); border-color:var(--line); }
-.btn.primary,.btn.dark { color:#fff; background:#38499e; }
+.btn.primary,.btn.dark { color:#fff; background:var(--ember); }
 :root[data-theme=dark] .btn.primary,:root[data-theme=dark] .btn.dark { color:#12192c; background:#a4b5ff; }
 .btn.lime { color:#202538; }
 .panel,.stat-card,.roadmap-item,.project-card,.practice-row { box-shadow:var(--shadow); }
@@ -200,7 +200,7 @@ details,.panel,.page-head,.chapter-head,.practice-row,.curriculum-tracks,.roadma
 :root[data-theme=dark] .notice.success,:root[data-theme=dark] .step-glyph.done { background:var(--success-bg); color:var(--success); }
 :root[data-theme=dark] .badge:not(.green):not(.orange):not(.forge-level) { background:var(--soft); color:var(--accent-dark); }
 :root[data-theme=dark] #query-table table { background:var(--paper); color:var(--ink); }
-:root[data-theme=dark] .project-art { background:#2e3452; color:#e1e7ff; }
+:root[data-theme=dark] .project-art { background:#2e3452; color:var(--surface); }
 :root[data-theme=dark] .lesson-links { background:var(--surface); color:var(--ink); }
 :root[data-theme=dark] .starter-code pre,:root[data-theme=dark] .starter-code code { color:inherit; background:transparent; }
 

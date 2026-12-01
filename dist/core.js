@@ -13,7 +13,7 @@ export function archiveOlderExamDrafts(state) {
     }
   }
 }
-export const emptyState=()=>({version:VERSION,startDate:'',read:{},labs:{},code:{},exams:{},notes:{},projects:{},sessions:[],review:[],lastChapter:'c01',forge:{},interviews:{},bookmarks:[]});
+export const emptyState=()=>({version:VERSION,startDate:'',read:{},labs:{},code:{},exams:{},notes:{},projects:{},sessions:[],review:[],lastChapter:'c01',forge:{},interviews:{},bookmarks:[],activity:{}});
 export function isPassed(state,id){
  const recent=state.interviews?.[id];
  return !!(state.exams[id]?.passed || (recent?.codingPassedAt && recent.knowledgeBestScore>=80));
@@ -257,5 +257,11 @@ export function validateImport(v){
   const label='review['+i+']';required(value,['id','at'],label);
   return{id:string(value.id,label+'.id',true),at:timestamp(value.at,label+'.at')};
  });
+ optional(v,clean,'activity',(value,label)=>{
+  object(value,label);
+  const entries=Object.entries(value);
+  if(entries.length>800)fail(label);
+  return Object.fromEntries(entries.map(([key,count])=>[date(key,label+'.key'),number(count,label+'.'+key,0,10000,true)]));
+ },'root');
  return clean;
 }

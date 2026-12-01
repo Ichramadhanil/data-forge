@@ -47,9 +47,9 @@
 .forge-unit-row p { color:var(--muted); font-size:.86rem; margin-top:4px; }
 .forge-unit-meta { display:flex; align-items:center; gap:7px; color:var(--accent-dark); flex-wrap:wrap; }
 .forge-level.foundation { background:#e8f2e9; color:#235638; }
-.forge-level.applied { background:#e8effa; color:#284a76; }
+.forge-level.applied { background:var(--surface); color:#284a76; }
 .forge-level.advanced { background:#faefe3; color:#824829; }
-.forge-level.senior { background:#edeafb; color:#523984; }
+.forge-level.senior { background:var(--surface); color:#523984; }
 .forge-sources,.forge-progress { margin:18px 0; }
 .forge-study { display:grid; grid-template-columns:minmax(165px,235px) minmax(0,1fr); gap:16px; align-items:start; }
 .forge-side-list { display:grid; gap:5px; }
