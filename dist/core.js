@@ -13,7 +13,7 @@ export function archiveOlderExamDrafts(state) {
     }
   }
 }
-export const emptyState=()=>({version:VERSION,startDate:'',read:{},labs:{},code:{},exams:{},notes:{},projects:{},sessions:[],review:[],lastChapter:'c01',forge:{},interviews:{},bookmarks:[],activity:{}});
+export const emptyState=()=>({version:VERSION,startDate:'',read:{},labs:{},code:{},exams:{},notes:{},projects:{},sessions:[],review:[],lastChapter:'c01',forge:{},interviews:{},bookmarks:[],activity:{},arena:{s:{},m:{}}});
 export function isPassed(state,id){
  const recent=state.interviews?.[id];
  return !!(state.exams[id]?.passed || (recent?.codingPassedAt && recent.knowledgeBestScore>=80));
@@ -257,6 +257,19 @@ export function validateImport(v){
   const label='review['+i+']';required(value,['id','at'],label);
   return{id:string(value.id,label+'.id',true),at:timestamp(value.at,label+'.at')};
  });
+ optional(v,clean,'arena',(value,label)=>{
+  object(value,label);
+  const key=k=>{if(!/^[a-z0-9-]{1,48}$/.test(k))fail(label+' (key)');return k;};
+  const stamps=(m,l)=>{object(m,l);const e=Object.entries(m);if(e.length>200)fail(l);return Object.fromEntries(e.map(([k,t])=>[key(k),timestamp(t,l+'.'+k)]));};
+  const out={s:{},m:{}};
+  if(Object.hasOwn(value,'s')){object(value.s,label+'.s');for(const [id,r] of Object.entries(value.s)){object(r,label+'.s.'+id);const c={};
+    for(const f of ['k','p'])if(Object.hasOwn(r,f))c[f]=number(r[f],label+'.s.'+id+'.'+f,0,100,true);
+    for(const f of ['kAt','pAt'])if(Object.hasOwn(r,f))c[f]=timestamp(r[f],label+'.s.'+id+'.'+f);
+    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.s.'+id+'.t');out.s[key(id)]=c;}}
+  if(Object.hasOwn(value,'m')){object(value.m,label+'.m');for(const [id,r] of Object.entries(value.m)){object(r,label+'.m.'+id);const c={};
+    if(Object.hasOwn(r,'t'))c.t=stamps(r.t,label+'.m.'+id+'.t');out.m[key(id)]=c;}}
+  return out;
+ },'root');
  optional(v,clean,'activity',(value,label)=>{
   object(value,label);
   const entries=Object.entries(value);

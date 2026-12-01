@@ -15,6 +15,7 @@ import {icon} from '../src/icons.ts';
 import {createWorkspace} from '../src/workspace.ts';
 import {forgeLog,dailyTarget,bindForgeLog,installShortcuts,enhanceReading,logActivity,pips} from '../src/studio.ts';
 import {createReferenceLibrary} from './reference-library.js';
+import {createArena} from './arena.js';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/newsreader';
 import '@fontsource-variable/jetbrains-mono';
@@ -65,8 +66,9 @@ const learningTopics=[
   ...allChapters.map(chapter=>({id:chapter.id,title:chapter.title,href:`#chapter/${chapter.id}/material`,kind:'Coding chapter',keywords:`${displayLabel(chapter.track)} ${chapter.summary}`})),
 ];
 const library=createReferenceLibrary({esc,icon,toast:text=>toast(text)});
+const arena=createArena({esc,icon,getState:()=>state,save,render:()=>render(),toast:text=>toast(text),download:(...a)=>download(...a),logActivity:()=>logActivity(state),titleOf:id=>topicMap.get(id)?.title??id});
 const workspace=createWorkspace({topics:learningTopics,esc,icon,getState:()=>state,save,render,
-  passed:id=>interviewStatus(state,topicMap.get(id)).passed,links:library.topics,log:()=>forgeLog(state,esc),today:()=>dailyTarget(state),
+  passed:id=>interviewStatus(state,topicMap.get(id)).passed,links:[...arena.topics,...library.topics],log:()=>forgeLog(state,esc),today:()=>dailyTarget(state),
 });
 installShortcuts(icon);
 let destroyEditor=null;
@@ -80,7 +82,7 @@ function nav() {
   const current = route[0]==='chapter' ? (isStarter(currentChapter())?'starter':'roadmap')
     : ['skill','track'].includes(route[0])?'skills':route[0]||'home';
   const groups = [
-    ['Workspace',[['home','grid','Overview'],['skills','network','Skill map'],['roadmap','map','Coding curriculum'],['starter','book','Python Starter'],['practice','code','Practice library'],['library','library','Reference library']]],
+    ['Workspace',[['home','grid','Overview'],['arena','trophy','Interview Arena'],['skills','network','Skill map'],['roadmap','map','Coding curriculum'],['starter','book','Python Starter'],['practice','code','Practice library'],['library','library','Reference library']]],
     ['Progress',[['projects','folder','Portfolio'],['progress','chart','My progress'],['review','review','Retrieval review'],['saved','bookmark','Saved topics'],['audit','target','CV coverage']]],
   ];
   const link=([id,ic,label])=>`<a href="#${id}" class="nav-link ${current===id?'active':''}" ${current===id?'aria-current="page"':''}>${icon(ic)}<span>${label}</span></a>`;
@@ -97,8 +99,8 @@ function render() {
   destroyEditor=null;
   route = location.hash.slice(1).split('/');
   workspace.remember(route);
-  const titles = {home:'Overview',saved:'Saved topics',skills:'Skill map',track:'Skill areas',skill:'Module',starter:'Python Starter',roadmap:'Coding curriculum',practice:'Practice library',projects:'Portfolio',progress:'My progress',guide:'Study guide',settings:'Progress & backups',chapter:'Coding chapter',library:'Reference library',audit:'CV coverage',review:'Retrieval review',interview:'Assessments'};
-  const views = {saved:()=>workspace.savedView(),starter:starterView,roadmap,chapter:chapterView,practice:practice.view,projects:projectView,progress:progressView,guide,settings,library:()=>library.view(route),audit:()=>auditView(esc),review:()=>interviews.view(route,state),interview:()=>interviews.view(route,state)};
+  const titles = {home:'Overview',saved:'Saved topics',skills:'Skill map',track:'Skill areas',skill:'Module',starter:'Python Starter',roadmap:'Coding curriculum',practice:'Practice library',projects:'Portfolio',progress:'My progress',guide:'Study guide',settings:'Progress & backups',chapter:'Coding chapter',library:'Reference library',arena:'Interview Arena',audit:'CV coverage',review:'Retrieval review',interview:'Assessments'};
+  const views = {saved:()=>workspace.savedView(),starter:starterView,roadmap,chapter:chapterView,practice:practice.view,projects:projectView,progress:progressView,guide,settings,library:()=>library.view(route),arena:()=>arena.view(route),audit:()=>auditView(esc),review:()=>interviews.view(route,state),interview:()=>interviews.view(route,state)};
   const main = Object.hasOwn(views,route[0]) ? views[route[0]]() : forge.view(route,state);
   const routeChanged=previousLocation!==location.hash;
   previousLocation=location.hash;
@@ -109,6 +111,7 @@ function render() {
   interviews.bind(route,state);
   workspace.bind();
   library.bind();
+  arena.bind(route);
   bindForgeLog(render);
   enhanceReading(icon,toast);
   const field=$('#code-editor');

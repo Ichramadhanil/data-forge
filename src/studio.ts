@@ -10,6 +10,7 @@ interface StudioState {
   interviews: Record<string, unknown>;
   forge?: Record<string, unknown>;
   activity?: Record<string, number>;
+  arena?: unknown;
 }
 
 const DAY = 86_400_000;
@@ -36,6 +37,11 @@ export function activityByDay(state: StudioState) {
   for (const item of state.review ?? []) if (isStamp(item.at)) add(item.at);
   for (const session of state.sessions ?? []) if (session.seconds >= 60) bump(session.date);
   collectStamps(state.interviews, add);
+  const walk = (value: unknown, depth = 0) => {
+    if (depth > 5 || !value || typeof value !== 'object') return;
+    for (const item of Object.values(value as Record<string, unknown>)) { if (isStamp(item)) add(item); else walk(item, depth + 1); }
+  };
+  walk(state.arena);
   for (const [key, count] of Object.entries(state.activity ?? {})) bump(key, count);
   return days;
 }

@@ -417,8 +417,40 @@ archiveOlderExamDrafts(restoredAgain);
 assert.deepEqual(restoredAgain.exams.c01.active, restored.exams.c01.active);
 assert.deepEqual(restoredAgain.exams.c01.archivedDrafts, restored.exams.c01.archivedDrafts);
 
+const {dataSkills} = await import('./dist/arena-data.js');
+const {biSkills} = await import('./dist/arena-bi.js');
+const {financeSkills} = await import('./dist/arena-finance.js');
+const {deliverySkills} = await import('./dist/arena-delivery.js');
+const {techSkills} = await import('./dist/arena-tech.js');
+const {mocks: arenaMocks} = await import('./dist/arena-mocks.js');
+const arenaSkills = [...dataSkills, ...biSkills, ...financeSkills, ...deliverySkills, ...techSkills];
+const arenaIds = new Set();
+const moduleIds = new Set([...allChapters.map(c => c.id), ...modules.map(m => m.id)]);
+for (const skill of arenaSkills) {
+  assert.ok(!arenaIds.has(skill.id), 'duplicate arena skill ' + skill.id); arenaIds.add(skill.id);
+  assert.ok(skill.mcq.length >= 6 && skill.prompts.length >= 3 && skill.tasks.length >= 2, skill.id + ': needs 6 questions, 3 prompts and 2 tests');
+  for (const [q, options, answer, why] of skill.mcq) assert.ok(options.length === 4 && answer >= 0 && answer < 4 && q && why, skill.id + ': malformed question');
+  for (const id of skill.learn) assert.ok(moduleIds.has(id), skill.id + ': unknown lesson link ' + id);
+}
+for (const task of [...arenaSkills.flatMap(s => s.tasks), ...arenaMocks.flatMap(m => m.parts)]) {
+  assert.ok(!arenaIds.has(task.id), 'duplicate arena task ' + task.id); arenaIds.add(task.id);
+  if (task.kind === 'sql') assert.ok(task.setup && task.expected && task.variant, task.id + ': SQL test needs setup, reference and a changed dataset');
+  if (task.kind === 'python') assert.ok(task.tests && task.solution, task.id + ': Python test needs tests and a solution');
+  if (task.kind === 'case') assert.ok(task.rubric.length >= 4, task.id + ': case needs a rubric');
+  for (const field of task.fields ?? []) assert.ok(field.length === 4 && Number.isFinite(field[1]) && field[2] >= 0, task.id + ': malformed result field');
+}
+const arenaState = validateImport(JSON.parse(JSON.stringify({...emptyState(), arena: {s: {'sql-joins': {k: 100, kAt: 1, p: 80, t: {'sj-1': 2}}}, m: {'bie-freight-spike': {t: {'m1-a': 3}}}}})));
+assert.equal(arenaState.arena.s['sql-joins'].k, 100);
+assert.throws(() => validateImport({...emptyState(), arena: {s: {'Bad Key': {}}}}));
+
 console.log(JSON.stringify({
   status: 'PASS',
+  arenaSkills: arenaSkills.length,
+  arenaKnowledgeQuestions: arenaSkills.reduce((a, s) => a + s.mcq.length, 0),
+  arenaInterviewPrompts: arenaSkills.reduce((a, s) => a + s.prompts.length, 0),
+  arenaTechnicalTests: arenaSkills.reduce((a, s) => a + s.tasks.length, 0),
+  arenaMockLoops: arenaMocks.length,
+  arenaMockParts: arenaMocks.reduce((a, m) => a + m.parts.length, 0),
   coreChapters: chapters.length,
   starterChapters: starterChapters.length,
   lessons: 87,

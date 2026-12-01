@@ -219,10 +219,10 @@ export function createWorkspace({topics,esc,icon,getState,save,render,passed,lin
     const savedCount=state.bookmarks.filter(id=>byId.has(id)).length;
     const dateLine=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
     const actions=[
+      ['trophy','Interview Arena','Knowledge, live tests, mock loops','#arena'],
       ['network','Skill map','6 disciplines, 29 modules','#skills'],
       ['review','Retrieval review',due?due+' due now':'Nothing due','#review'],
       ['library','Reference library','Sheets, glossary, calculators','#library'],
-      ['bookmark','Saved topics',savedCount+' saved','#saved'],
     ];
     return `<div class="home">
       <header class="home-head"><p class="home-date">${dateLine}</p><h1>Learning workspace</h1>
