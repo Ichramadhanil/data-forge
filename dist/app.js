@@ -312,9 +312,10 @@ function labsView(chapter){
  const changed=lab.language==='sql'||!!rTransfer(lab.id)||pythonPracticeCheck(lab.id).variants.length>0;
  const verification=changed?'The grader also changes the supplied inputs. Keep the requested names and calculate from the data.':
   'The grader checks the requested outputs and any boundary conditions in the prompt.';
+ const flexible='Any correct approach passes: you get a score for each check, SQL column names and unrequested row order are not graded, and copying the given dataset lines into the editor is fine.';
  return `<nav aria-label="Labs in this chapter" class="lab-selector">${chapter.labs.map((item,i)=>`
   <a class="lab-choice ${i===index?'selected':''}" href="#chapter/${chapter.id}/labs/${i+1}" ${i===index?'aria-current="step"':''}>
-    <span>${state.labs[item.id]?.passed?icon('check',16):String(i+1).padStart(2,'0')}</span><div><small>${esc(difficultyLabel(item.difficulty))}</small>${esc(item.title)}</div>
+    <span>${state.labs[item.id]?.passed?icon('check',16):String(i+1).padStart(2,'0')}</span><div><small>${esc(difficultyLabel(item.difficulty))}${state.labs[item.id]?.best!==undefined?` · best ${state.labs[item.id].best}%`:''}</small>${esc(item.title)}</div>
   </a>`).join('')}</nav>
   <div class="lab-layout">
    <article class="lab-prompt panel">
@@ -328,7 +329,7 @@ function labsView(chapter){
    <div class="lab-workspace">
     <ol class="practice-loop" aria-label="Practice sequence"><li><strong>Predict</strong><span>Trace one output before running the code.</span></li><li><strong>Build</strong><span>Use the supplied inputs and run your solution.</span></li><li><strong>Verify</strong><span>Check the answer and explain any mismatch.</span></li></ol>
     ${editor(lab)}
-    <div class="panel lab-follow-up"><strong>Verification</strong><p>${verification}</p><div id="lab-feedback">${labFollowUp(chapter,index)}</div></div>
+    <div class="panel lab-follow-up"><strong>Verification</strong><p>${verification} ${flexible}</p><div id="lab-feedback">${labFollowUp(chapter,index)}</div></div>
    </div>
   </div>`;
 }
@@ -502,6 +503,12 @@ function runCode(grade,plan=false){
  getWorker(l.language).postMessage({id,exerciseId:l.id,language:l.language,code,setup:l.setup||'',tests:grade?l.tests||'':'',
   expectedSQL:grade?l.expectedSQL||'':'',sqlVariant:grade&&l.language==='sql'?sqlTransfer(l.id):'',grade,plan});
 }
+function gradeReport(result,passed){
+ const score=result.score;
+ const head=score?.total?`${passed?'✓':'×'} ${score.passed}/${score.total} checks passed (${Math.round(score.passed/score.total*100)}%)${passed?'':' · keep going, any correct approach passes'}`:passed?'✓ All checks passed.':'× The checks did not pass.';
+ const lines=[...(result.failures??[]).map(f=>'• '+f),...(result.notes??[]).map(n=>'ℹ '+n)];
+ return head+(lines.length?'\n'+lines.join('\n'):'')+(passed?'\nYour approach does not need to match the reference solution.':'');
+}
 function handleResult(result){
  if(!activeJob||result.id!==activeJob.id)return;
  if(result.type==='status'){runtimeStatus(result.message);return;}
@@ -511,6 +518,8 @@ function handleResult(result){
  activeJob=null;
  const changed=$('#code-editor')?.value!==job.code;
  const passed=result.ok&&result.passed&&job.grade&&!changed;
+ const pct=result.score?.total?Math.round(result.score.passed/result.score.total*100):null;
+ if(job.grade&&!job.exam&&!changed&&pct!==null&&pct>(state.labs[job.l.id]?.best??-1)){state.labs[job.l.id]={...(state.labs[job.l.id]||{}),best:pct};save();}
  if(passed){
   if(job.exam){
    const attempt=state.exams[job.c.id]?.active;
@@ -525,7 +534,7 @@ function handleResult(result){
  const table=$('#query-table');
  if(output){
   const message=!result.ok?'× '+result.error:job.plan?'Query plan below. Compare the search keys with the predicates in your query.':!job.grade?'✓ Execution complete. Use Check answer to grade your work.':
-   passed?'✓ All checks passed.':changed?'Your code changed during the run. Check the current draft again.':'Code ran, but no checks passed.';
+   changed?'Your code changed during the run. Check the current draft again.':gradeReport(result,passed);
   output.textContent=(result.output?result.output+'\n\n':'')+message;
   output.className='output '+(result.ok?'ok':'error');
   runtimeStatus(result.ok?'Complete':'Needs attention');
